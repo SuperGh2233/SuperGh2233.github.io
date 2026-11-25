@@ -1,0 +1,96 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+const architecture = `flowchart TD
+  METRICS[procfs / PSI / cgroup / CPU 拓扑 / 服务指标] --> CLASSIFY[负载分类]
+  CLASSIFY --> POLICY[规则策略 / 可选 LLM 提案]
+  POLICY --> ACTION[结构化 Action]
+  ACTION --> GATE[白名单 / 进程范围 / 所有权校验]
+  GATE --> CANARY[Canary 受控执行]
+  CANARY --> KERNEL[cgroup v2 / sched_ext / eBPF]
+  KERNEL --> OBS[延迟 / 成功响应 / 后台进度 / 系统健康]
+  OBS --> EVAL[效果验证]
+  EVAL -->|通过| KEEP[保留策略]
+  EVAL -->|拒绝或退化| ROLLBACK[恢复原策略并记录证据]
+  ROLLBACK --> METRICS
+  KEEP --> METRICS
+`;
+
+const stack = ['Python 3.10+', 'Linux', 'openEuler 24.03 LTS SP4', 'cgroup v2', 'sched_ext', 'eBPF', 'pytest', 'GCC / clang / bpftool'];
+---
+
+<BaseLayout
+  title="SchedX-Agent 项目案例 | 郭昊"
+  description="面向 Linux 混合负载的自适应资源管控 Agent，结合进程与压力感知、受约束策略提案、cgroup v2、sched_ext、eBPF、Canary 验证和回滚。"
+>
+  <section class="page-hero">
+    <div class="container">
+      <div class="eyebrow">PROJECT CASE STUDY / 03</div>
+      <h1>SchedX-Agent</h1>
+      <p>让 Agent 参与 Linux 资源策略决策，但不越过内核调度器和受控执行边界。</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="https://github.com/SuperGh2233/SchedX-Agent" target="_blank" rel="noreferrer">查看 GitHub 仓库 <span aria-hidden="true">↗</span></a>
+        <a class="button" href="/projects/">返回项目作品</a>
+      </div>
+      <div class="hero-meta">
+        <span><strong>项目类型</strong> Linux Agent / 系统工程</span>
+        <span><strong>核心方向</strong> 资源管控 / sched_ext / eBPF</span>
+        <span><strong>验证环境</strong> openEuler 24.03 LTS SP4</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>项目背景</h2>
+      <p>Linux 主机上的交互服务、普通任务、批处理和后台任务会争抢 CPU 与系统资源。固定配额或静态优先级很难同时照顾交互延迟、后台吞吐和系统健康状况。</p>
+      <p>SchedX-Agent 将进程与系统压力感知、策略决策、受控资源执行、真实指标验证和失败恢复串成闭环。它关注的是如何安全地调整高层资源策略，而不是让大模型参与每一次 CPU 调度。</p>
+
+      <h2>系统架构</h2>
+      <p>Agent 根据观测指标提出结构化策略；执行层先校验动作白名单、进程范围和所有权，再进行 Canary 执行。系统随后检查真实服务指标，决定保留策略或恢复原状。</p>
+    </div>
+    <div class="container">
+      <Mermaid label="资源策略控制闭环" chart={architecture} />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>关键工程设计</h2>
+      <ul>
+        <li><strong>感知与分类：</strong>结合 procfs、PSI、cgroup、CPU 拓扑和服务指标，对交互、普通、批处理与后台负载进行分类。</li>
+        <li><strong>LLM 不直接执行：</strong>规则策略可独立工作；可选 LLM 只生成受约束的策略提案，最终必须转换成结构化 Action。</li>
+        <li><strong>执行范围受控：</strong>通过白名单动作、声明的进程范围、进程身份和事务所有权限制资源写入。</li>
+        <li><strong>Canary 与真实验证：</strong>先小范围执行，再结合成功响应、延迟、后台进度和系统健康判断是否保留策略。</li>
+        <li><strong>失败恢复：</strong>策略未通过验证时恢复原配置，保留执行证据；对超时工具进程树进行清理。</li>
+        <li><strong>有界反馈：</strong>通过交互优先、等待老化、排队预算、租约和压力反馈，避免策略调整无限放大系统负载。</li>
+      </ul>
+
+      <h2>Agent 与内核调度器的分工</h2>
+      <p>Agent 运行在较高层的控制周期，负责观察负载、评估策略和调整资源配置；真正的任务入队与 CPU 分派仍由内核中的调度器完成。sched_ext 是可扩展的内核调度机制，Agent 不会替代内核在微秒或毫秒级执行调度决策。</p>
+
+      <h2>技术栈与验证环境</h2>
+      <div class="tag-list">
+        {stack.map((item) => <span class="tag">{item}</span>)}
+      </div>
+      <p>项目完整内核验证环境为四 vCPU、8 GB 内存的 openEuler 24.03 LTS SP4，匹配内核为 <code>6.6.0-159.4.3.154.oe2403sp4.schedx1</code>。真实资源写入、BPF 加载和内核实验需要 root 权限或相应授权环境。</p>
+
+      <h2>能力边界</h2>
+      <ul>
+        <li>性能结论只适用于对应实验硬件、内核、工作负载和公平性门槛，不能外推为所有 Linux 环境的通用收益。</li>
+        <li>当前 SP4 native 路径不执行硬 cpu.max；需要硬配额时使用已验证的默认调度器路径。</li>
+        <li>网络与安全 eBPF 提供受控策略和审计能力，不等同于完整生产防火墙或强制访问控制产品。</li>
+        <li>LLM 服务不可用时使用规则路径，系统不依赖模型在线才能执行基础管控。</li>
+      </ul>
+
+      <h2>源码与复现</h2>
+      <p>项目包含 pytest 回归测试、基础探测与分类命令，以及依赖特定 openEuler 内核环境的演示入口。建议先在可丢弃的虚拟机或专用测试机中复现，再进行任何真实资源写入。</p>
+      <ul>
+        <li><a href="https://github.com/SuperGh2233/SchedX-Agent/blob/main/README.md" target="_blank" rel="noreferrer">README 与运行指南</a></li>
+        <li><a href="https://github.com/SuperGh2233/SchedX-Agent/tree/main/tests" target="_blank" rel="noreferrer">测试目录</a></li>
+        <li><a href="https://github.com/SuperGh2233/SchedX-Agent/tree/main/demo" target="_blank" rel="noreferrer">演示入口</a></li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

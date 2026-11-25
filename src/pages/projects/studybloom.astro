@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+const architecture = `flowchart TD
+  USER[学习者] --> PWA[React + Vite PWA]
+  PWA --> AUTH[Supabase Auth]
+  PWA --> API[Supabase 数据访问]
+  API --> DB[(PostgreSQL)]
+  DB --> RLS[Row Level Security]
+  API --> RPC[数据库 RPC]
+  RPC --> TIMER[学习会话 / 计时片段]
+  RPC --> SHARE[好友授权 / 搭子概要]
+  PWA --> CACHE[Service Worker 静态资源缓存]
+  CACHE -.不缓存业务 API.-> API
+`;
+
+const stack = ['React 19', 'TypeScript', 'Vite', 'Tailwind CSS', 'Supabase Auth', 'PostgreSQL', 'RLS / Database RPC', 'PWA', 'Vitest'];
+---
+
+<BaseLayout
+  title="StudyBloom 项目案例 | 郭昊"
+  description="StudyBloom 学习计划日历：每日任务、专注计时、学习记录、好友陪伴、隐私授权与 PWA。"
+>
+  <section class="page-hero">
+    <div class="container">
+      <div class="eyebrow">PROJECT CASE STUDY / 06</div>
+      <h1>StudyBloom</h1>
+      <p>围绕个人学习计划与学习搭子设计的日历应用，让计划、专注、记录和复盘形成一个轻量闭环。</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="https://github.com/SuperGh2233/StudyBloom" target="_blank" rel="noreferrer">查看 GitHub 仓库 <span aria-hidden="true">↗</span></a>
+        <a class="button" href="/projects/">返回项目作品</a>
+      </div>
+      <div class="hero-meta">
+        <span><strong>项目类型</strong> 个人效率产品</span>
+        <span><strong>核心方向</strong> 学习计划 / PWA / 隐私</span>
+        <span><strong>数据层</strong> Supabase</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>产品概述</h2>
+      <p>StudyBloom 是一个面向个人与学习搭子的学习计划日历。它把每日任务、学习目标、自由计时、番茄专注、地点签到、学习统计和好友陪伴整合到一个 Web App 中，并通过 Supabase 在设备间同步数据。</p>
+
+      <h2>核心功能</h2>
+    </div>
+    <div class="container">
+      <div class="skill-grid">
+        <article class="skill-card">
+          <h3>学习计划</h3>
+          <p>月历管理每日任务、排序、备注、休息日、计划复制和预计学习时长。</p>
+        </article>
+        <article class="skill-card">
+          <h3>专注与记录</h3>
+          <p>支持自由计时和可配置番茄钟，记录实际学习片段，并在刷新或跨页面后恢复会话。</p>
+        </article>
+        <article class="skill-card">
+          <h3>统计与复盘</h3>
+          <p>汇总每日目标、连续学习、学习模式分布、趋势和每周回顾。</p>
+        </article>
+        <article class="skill-card">
+          <h3>学习搭子</h3>
+          <p>好友关系与日历分享由所有者逐人授权；共同学习摘要不暴露原始任务和精确位置。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>系统架构</h2>
+      <p>前端负责计划、计时和社交交互；Supabase Auth 提供身份，PostgreSQL 与 RLS 作为数据隔离边界，数据库 RPC 负责关键状态转换。</p>
+    </div>
+    <div class="container">
+      <Mermaid label="StudyBloom 应用与数据架构" chart={architecture} />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>关键工程设计</h2>
+      <ul>
+        <li><strong>RLS 作为数据权限边界：</strong>好友不会因为建立关系就自动看到日历；只有所有者明确授权后，好友才可以只读查看对应数据。</li>
+        <li><strong>关键状态由数据库原子更新：</strong>签到/签退、开始/暂停/继续/结束学习会话等状态切换通过数据库 RPC 完成，客户端不能直接伪造核心计时记录。</li>
+        <li><strong>学习时长以计时片段为准：</strong>会话跨页面、刷新和锁屏恢复，学习时长由数据库保存的时间片段累计，而不是仅依赖浏览器计时器。</li>
+        <li><strong>隐私最小化：</strong>精确位置只在用户主动签到/签退时获取，不持续采集，也不向好友共享；共同学习摘要不开放原始会话、任务标题和备注。</li>
+        <li><strong>PWA 离线边界清晰：</strong>Service Worker 只预缓存静态资源；Supabase API 和业务数据不缓存，断网时明确提示，不伪造离线写入成功。</li>
+      </ul>
+
+      <h2>技术栈</h2>
+      <div class="tag-list">
+        {stack.map((item) => <span class="tag">{item}</span>)}
+      </div>
+
+      <h2>产品边界</h2>
+      <p>地点签到依赖浏览器定位，位置可能被伪造，因此不是防作弊考勤系统。学习数据默认不向好友开放，用户可以逐人授权并撤销分享。PWA 的离线能力限于静态资源和应用壳，涉及数据写入的操作仍需要网络连接。</p>
+
+      <h2>源码与文档</h2>
+      <ul>
+        <li><a href="https://github.com/SuperGh2233/StudyBloom/blob/main/README.md" target="_blank" rel="noreferrer">README 与功能说明</a></li>
+        <li><a href="https://github.com/SuperGh2233/StudyBloom/blob/main/TESTING.md" target="_blank" rel="noreferrer">测试与验收清单</a></li>
+        <li><a href="https://github.com/SuperGh2233/StudyBloom/blob/main/supabase/README.md" target="_blank" rel="noreferrer">Supabase 迁移与数据库说明</a></li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,101 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+const architecture = `flowchart TD
+  USER[业务人员] --> UPLOAD[分片上传]
+  UPLOAD --> MINIO[(MinIO 原始文件)]
+  UPLOAD --> REDIS[(Redis Bitmap 上传状态)]
+  MINIO --> KAFKA[Kafka 异步解析任务]
+  KAFKA --> PARSE[MinerU 结构解析 / PDFBox 清洗]
+  PARSE --> CHUNK[章节 → 句子 → 字符分层切片]
+  CHUNK --> EMBED[Embedding 向量化]
+  CHUNK --> MYSQL[(MySQL 文件与业务元数据)]
+  EMBED --> ES[(Elasticsearch 8)]
+  Q[用户问题] --> RETRIEVE[查询向量化]
+  RETRIEVE --> HYBRID[BM25 + KNN 并行召回 Top 30]
+  ES --> HYBRID
+  HYBRID --> RRF[RRF 融合]
+  RRF --> RERANK[Rerank 重排 / 阈值过滤]
+  RERANK --> CONTEXT[目录 / 角色 / 关键词约束]
+  CONTEXT --> LLM[LLM 生成答案或方案]
+`;
+
+const stack = ['Java 17', 'Spring Boot', 'MySQL', 'MyBatis', 'Redis Bitmap', 'Kafka', 'MinIO', 'Elasticsearch 8', 'MinerU', 'PDFBox', 'BM25 + KNN', 'RRF', 'Rerank'];
+---
+
+<BaseLayout
+  title="投标材料智能检索与辅助生成项目案例 | 郭昊"
+  description="企业投标知识库 RAG 工程实践：文档解析、异步入库、分层切片、BM25+KNN 混合检索、RRF、Rerank 与业务评估。"
+>
+  <section class="page-hero">
+    <div class="container">
+      <div class="eyebrow">ENGINEERING CASE STUDY / 04</div>
+      <h1>投标材料智能检索与辅助生成</h1>
+      <p>围绕历史投标资料分散、材料定位困难和方案复用效率低的问题，构建可检索、可追溯的企业知识库 RAG 系统。</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="/projects/">返回项目作品</a>
+      </div>
+      <div class="hero-meta">
+        <span><strong>项目类型</strong> 企业工程实践（脱敏）</span>
+        <span><strong>核心方向</strong> RAG / 混合检索 / 文档工程</span>
+        <span><strong>数据边界</strong> 不公开内部代码与业务数据</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>业务问题</h2>
+      <p>投标业务需要从历史项目材料中快速定位资质、技术方案、设备参数和类似案例。资料分散在大量文件与目录中，专业术语不统一，单纯依靠文件名或关键词搜索很难稳定找到可复用内容。</p>
+      <p>系统目标不是让模型凭空编写方案，而是先从历史资料中找到相关依据，再结合招标需求进行提炼和辅助生成，让业务人员能够定位原始材料并复核内容。</p>
+
+      <h2>整体架构</h2>
+      <p>文件上传、解析与索引构建采用异步链路；检索阶段并行使用关键词召回和向量召回，再通过融合与重排控制候选质量。</p>
+    </div>
+    <div class="container">
+      <Mermaid label="投标知识库 RAG 数据与检索链路" chart={architecture} />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>文档处理与索引构建</h2>
+      <ul>
+        <li><strong>文件存储：</strong>MinIO 保存原始文件；Redis Bitmap 记录分片上传状态，支持大文件上传和断点续传。</li>
+        <li><strong>异步处理：</strong>Kafka 将上传与解析、清洗、向量化解耦，避免大文件处理阻塞上传请求。</li>
+        <li><strong>内容解析：</strong>结合 MinerU 识别文档章节结构，使用 PDFBox 等工具处理文本与页眉页脚噪声。</li>
+        <li><strong>分层切片：</strong>按章节、句子、字符逐级切分，单块最大约 500 字符，重叠比例约 10%，尽量保留章节语义和相邻上下文。</li>
+        <li><strong>元数据索引：</strong>关联文件路径、名称、业务角色和关键词等文件级信息，并通过目录摘要帮助用户从目录维度缩小检索范围。</li>
+      </ul>
+
+      <h2>混合检索与重排</h2>
+      <ol>
+        <li>将用户问题向量化，同时发起 Elasticsearch BM25 关键词检索与 KNN 向量检索。</li>
+        <li>两路召回各取 Top 30，使用 RRF 对不同检索结果进行融合，减少单一路径的偏差。</li>
+        <li>使用 Rerank 对候选片段重新排序，并通过阈值过滤低相关结果。</li>
+        <li>结合目录、角色和关键词等业务约束整理上下文，再交给模型生成回答或方案草稿。</li>
+      </ol>
+      <p>Embedding 使用通义千问向量模型，向量维度为 2048。检索链路的关键是让关键词匹配、语义相似度和业务元数据约束互相补充，而不是只依赖模型生成能力。</p>
+
+      <h2>数据治理</h2>
+      <p>初始资料约 6,000 余份。先通过文件名规则和文件简介筛选，再保留约 2,000 份进入知识库。对 200 份样本进行人工复核，发现 4 份误删，误删比例约 2%；在业务可接受的前提下增加二次兜底筛查，降低高价值材料被遗漏的风险。</p>
+
+      <h2>评估方式与结果</h2>
+      <ul>
+        <li>以 20 个真实投标项目为基础，整理 50 条业务问题，并由业务人员核对相关文件作为评估依据。</li>
+        <li>使用召回率、准确率和 F1 评估检索结果；RRF 融合相较单路召回的 F1 提升约 10%（内部评估口径）。</li>
+        <li>比较 Rerank 阈值 0.5、0.6、0.7 和 0.8：0.6 在准确率与召回之间取得较合适的平衡；阈值继续升高时召回下降。</li>
+      </ul>
+      <p>以上结果来自项目内部构建的业务评估集，不代表公开通用基准；评估问题、标注和阈值口径应保持一致，才能进行版本间对比。</p>
+
+      <h2>技术栈</h2>
+      <div class="tag-list">
+        {stack.map((item) => <span class="tag">{item}</span>)}
+      </div>
+
+      <h2>项目边界</h2>
+      <p>这是在企业业务场景中完成的工程实践。为保护企业信息，页面仅展示经过脱敏的架构、技术路线和评估口径，不包含企业内部代码、客户名称、原始投标文件或业务数据。</p>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+const architecture = `flowchart TD
+  U[用户] --> WEB[Vue 3 + Vite]
+  WEB --> API[Spring Boot API]
+  API --> AGENT[AgentService / ReAct]
+  AGENT --> PROMPT[PromptBuilder]
+  PROMPT <--> LLM[LLM Provider]
+  AGENT --> TOOLS[ToolRegistry]
+  TOOLS --> REDIS[(Redis 短期记忆 / 任务状态)]
+  TOOLS --> MYSQL[(MySQL 历史与任务记录)]
+  U --> UPLOAD[分片上传]
+  UPLOAD --> MINIO[(MinIO 文件存储)]
+  MINIO --> KAFKA[Kafka 异步任务队列]
+  KAFKA --> INGEST[FileIngestConsumer]
+  INGEST --> PARSE[解析 / 切片 / 元数据]
+  PARSE --> ES[(Elasticsearch)]
+  AGENT --> SEARCH[BM25 + KNN 混合检索]
+  SEARCH --> ES
+`;
+
+const stack = ['Java 17', 'Spring Boot', 'Vue 3', 'Vite', 'MySQL 8', 'Redis 7', 'Kafka', 'Elasticsearch 8', 'MinIO', 'Docker Compose'];
+---
+
+<BaseLayout
+  title="RAGent AI 科研助手项目案例 | 郭昊"
+  description="基于 Java、Spring Boot 和 Vue 的 AI 科研助手，实践 ReAct Agent、SSE 流式交互、Kafka 异步文献处理、MinIO 文件存储与 Elasticsearch BM25+KNN 混合检索。"
+>
+  <section class="page-hero">
+    <div class="container">
+      <div class="eyebrow">PROJECT CASE STUDY / 02</div>
+      <h1>RAGent · AI 科研助手</h1>
+      <p>将 Agent 对话、论文资料管理和异步文献索引串成一套可运行的科研辅助系统。</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="https://github.com/SuperGh2233/Article-Helper-xys" target="_blank" rel="noreferrer">查看 GitHub 仓库 <span aria-hidden="true">↗</span></a>
+        <a class="button" href="/projects/">返回项目作品</a>
+      </div>
+      <div class="hero-meta">
+        <span><strong>项目类型</strong> AI 科研助手</span>
+        <span><strong>核心方向</strong> Agent / RAG / 异步处理</span>
+        <span><strong>架构</strong> 前后端分离 + Docker Compose</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>项目概述</h2>
+      <p>RAGent 是一个基于 Spring Boot、Java 17 和 Vue 3 的 AI 科研助手。系统将智能对话、任务中心和文献资料上传结合起来：用户可以通过流式对话与 Agent 交互，也可以上传论文资料，由后台完成解析、切片和检索索引构建。</p>
+      <p>项目重点不是单独接入一个大模型，而是把模型调用、工具执行、记忆管理、文件处理和检索基础设施组织成一条完整链路。</p>
+
+      <h2>核心功能</h2>
+    </div>
+    <div class="container">
+      <div class="skill-grid">
+        <article class="skill-card">
+          <h3>ReAct Agent</h3>
+          <p>通过 PromptBuilder 组装上下文，模型输出工具调用或最终回答，由 ToolRegistry 统一分发执行。</p>
+        </article>
+        <article class="skill-card">
+          <h3>SSE 流式交互</h3>
+          <p>对话以事件流返回，前端展示推理阶段、工具调用和 observation 等执行过程。</p>
+        </article>
+        <article class="skill-card">
+          <h3>异步文献入库</h3>
+          <p>支持 5MB 分片上传，最多 100 片、单文件约 500MB；文件存入 MinIO 后交由 Kafka 消费者异步解析和索引。</p>
+        </article>
+        <article class="skill-card">
+          <h3>混合检索</h3>
+          <p>使用 Elasticsearch 8 的 BM25 与 KNN 能力，为论文资料提供关键词与向量检索路径。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>系统架构</h2>
+      <p>文件上传链路与 Agent 对话链路相对解耦：前者负责文件落盘、异步解析和索引构建；后者负责上下文组装、模型推理、工具调用和结果持久化。</p>
+    </div>
+    <div class="container">
+      <Mermaid label="RAGent 系统架构" chart={architecture} />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>关键工程设计</h2>
+      <ul>
+        <li><strong>异步解耦：</strong>上传请求不承担完整解析和向量化工作，MinIO 保存原始文件，Kafka 将入库任务交给消费者处理。</li>
+        <li><strong>检索与生成分工：</strong>Elasticsearch 同时承载 BM25 与 KNN 检索能力，减少关键词匹配和语义召回各自独立维护的成本。</li>
+        <li><strong>记忆分层：</strong>Redis 管理短期记忆和任务状态，MySQL 保存长期对话历史与任务记录。</li>
+        <li><strong>工具统一入口：</strong>Agent 通过 ToolRegistry 调用工具，工具结果以 observation 形式进入后续推理上下文。</li>
+        <li><strong>部署隔离：</strong>通过 Docker Compose 组织 MySQL、Redis、Kafka、Elasticsearch 和 MinIO 等依赖服务。</li>
+      </ul>
+
+      <h2>技术栈</h2>
+      <div class="tag-list">
+        {stack.map((item) => <span class="tag">{item}</span>)}
+      </div>
+
+      <h2>部署与安全边界</h2>
+      <ul>
+        <li>默认 Compose 将数据中间件宿主机端口绑定到 127.0.0.1；默认未启用认证的 Elasticsearch 只适用于受信任的本地环境。</li>
+        <li>密钥和 JWT Secret 通过本地 .env / 环境变量配置，不应提交到 Git；JWT Secret 至少需要 32 个 UTF-8 字节。</li>
+        <li>旧索引中缺少上传者元数据的文档，不应凭空推断归属；在补齐可信所有权记录前，不会出现在按用户过滤的检索结果中。</li>
+      </ul>
+
+      <h2>当前公开信息与评估口径</h2>
+      <p>公开 README 描述了主要功能、组件和运行方式，但没有提供可对外复核的检索召回率、准确率或端到端延迟基准。因此，这个案例只展示已经明确记录的系统能力，不虚构检索效果数字；后续若补充评估集和实验结果，再单独更新指标。</p>
+
+      <h2>源码入口</h2>
+      <ul>
+        <li><a href="https://github.com/SuperGh2233/Article-Helper-xys/blob/main/README.md" target="_blank" rel="noreferrer">README 与部署说明</a></li>
+        <li><a href="https://github.com/SuperGh2233/Article-Helper-xys/blob/main/src/main/java/com/ragent/kafka/FileIngestConsumer.java" target="_blank" rel="noreferrer">Kafka 文献入库消费者</a></li>
+        <li><a href="https://github.com/SuperGh2233/Article-Helper-xys/blob/main/src/main/java/com/ragent/tool/impl/ESSearchTool.java" target="_blank" rel="noreferrer">Elasticsearch 检索工具</a></li>
+        <li><a href="https://github.com/SuperGh2233/Article-Helper-xys/blob/main/src/main/java/com/ragent/tool/ToolRegistry.java" target="_blank" rel="noreferrer">ToolRegistry 工具注册入口</a></li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

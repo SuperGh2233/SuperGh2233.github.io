@@ -102,6 +102,7 @@ button, input { font: inherit; }
 .project-card h3 { margin: 18px 0 8px; font-size: 20px; letter-spacing: -.035em; }
 .project-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.8; }
 .tag-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 20px; }
+.project-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 18px; }
 .tag { padding: 4px 8px; border-radius: 6px; background: var(--surface-soft); color: #586477; font: 11px var(--mono); }
 .skill-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .skill-card { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
