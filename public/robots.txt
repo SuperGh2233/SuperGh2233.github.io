@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://supergh2233.github.io/sitemap-index.xml

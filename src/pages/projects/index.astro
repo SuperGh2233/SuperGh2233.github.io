@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+
+const projects = [
+  {
+    code: 'PROJECT / 01',
+    title: 'AgentCli',
+    description: '一个面向开发者的终端 Agent 项目，围绕 ReAct 推理、Plan-and-Execute、DAG 任务依赖、MCP 工具集成和分层记忆展开，仍在持续开发。',
+    status: '持续开发中',
+    statusTone: 'blue',
+    tags: ['Java 21', 'JLine', 'Agent', 'MCP', 'SQLite'],
+    href: 'https://github.com/SuperGh2233/AgentCli',
+  },
+  {
+    code: 'PROJECT / 02',
+    title: 'Tax Agent Harness',
+    description: '财税业务场景下的 Agent Harness 演示项目，探索任务组织、工具协作与可验证执行流程。',
+    status: '演示项目',
+    tags: ['Agent Harness', 'Workflow', 'Business Demo'],
+    href: 'https://github.com/SuperGh2233/tax-agent-harness',
+  },
+  {
+    code: 'PROJECT / 03',
+    title: 'StudyBloom',
+    description: '围绕学习计划与个人效率管理的应用项目，持续打磨日常计划管理与使用体验。',
+    status: '应用项目',
+    tags: ['Web App', 'Product Engineering'],
+    href: 'https://github.com/SuperGh2233/StudyBloom',
+  },
+  {
+    code: 'PRACTICE / 04',
+    title: '企业知识库 RAG',
+    description: '面向投标材料检索与方案复用的企业工程实践，涉及文档解析、异步处理、文件级索引、BM25 与 KNN 混合召回、RRF 融合及 Rerank。该案例不公开企业内部代码与数据。',
+    status: '工程实践',
+    tags: ['Java', 'Spring Boot', 'Kafka', 'Elasticsearch', 'RAG'],
+  },
+  {
+    code: 'RESEARCH / 05',
+    title: 'SoilNet-Fusion',
+    description: '围绕多模态土壤有机碳预测开展研究，关注气候主导的残差融合与多源特征对齐。研究结果以论文最终版本为准。',
+    status: '学术研究',
+    tags: ['Multimodal Learning', 'SOC Prediction', 'Remote Sensing'],
+  },
+];
+---
+<BaseLayout title="项目作品 | 郭昊" description="郭昊的 AI Agent、RAG、企业应用与学术研究项目作品集。">
+  <section class="page-hero">
+    <div class="container">
+      <div class="eyebrow">PROJECTS & PRACTICE</div>
+      <h1>项目作品</h1>
+      <p>项目不只是技术栈的罗列，更重要的是它解决了什么问题、如何实现，以及从中学到了什么。</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="project-grid">
+        {projects.map((project) => <ProjectCard {...project} />)}
+      </div>
+      <p style="margin-top:24px;color:var(--muted);font-size:13px">
+        注：项目状态按当前实际进度标注；企业实践仅展示经过脱敏的技术概述，不包含内部代码、客户信息或业务数据。
+      </p>
+    </div>
+  </section>
+</BaseLayout>

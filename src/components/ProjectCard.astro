@@ -1,0 +1,25 @@
+---
+interface Props {
+  code: string;
+  title: string;
+  description: string;
+  status: string;
+  statusTone?: 'blue' | 'neutral';
+  tags: string[];
+  href?: string;
+  linkLabel?: string;
+}
+const { code, title, description, status, statusTone = 'neutral', tags, href, linkLabel = '查看项目' } = Astro.props;
+---
+<article class="project-card">
+  <div class="project-top">
+    <span class="project-code">{code}</span>
+    <span class:list={['status', statusTone === 'blue' && 'status-blue']}>{status}</span>
+  </div>
+  <h3>{title}</h3>
+  <p>{description}</p>
+  <div class="tag-list">
+    {tags.map((tag) => <span class="tag">{tag}</span>)}
+  </div>
+  {href && <a class="text-link" href={href} target="_blank" rel="noreferrer" style="margin-top:18px;align-self:flex-start">{linkLabel} <span aria-hidden="true">↗</span></a>}
+</article>

@@ -1,0 +1,24 @@
+---
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+}
+const {
+  title = '郭昊 | AI 应用开发与 Agent 工程',
+  description = '郭昊的个人技术主页，记录 AI 应用开发、Agent 工程、RAG 系统与工程实践。',
+  canonical = new URL(Astro.url.pathname, Astro.site).toString(),
+} = Astro.props;
+---
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="zh_CN" />
+<meta property="og:site_name" content="郭昊的技术主页" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
