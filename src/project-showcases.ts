@@ -9,6 +9,13 @@ export type ProjectVisual =
       fit?: 'contain';
     }
   | {
+      type: 'demo';
+      src: string;
+      previewSrc: string;
+      title: string;
+      caption: string;
+    }
+  | {
       type: 'flow';
       tone: 'slate' | 'teal' | 'violet' | 'green';
       label: string;
@@ -66,12 +73,11 @@ const showcases: Record<string, ProjectShowcase> = {
   },
   '/projects/tax-agent-harness/': {
     visual: {
-      type: 'image',
-      src: '/project-media/tax-agent-verified.jpg',
-      width: 1120,
-      height: 734,
-      alt: '财税 Agent 的审核与结果界面，显示合成发票保存后 verified=true，数据库回读校验通过',
-      caption: '合成数据演示。审核页展示本次保存的操作编号及 SQLite 回读结果。',
+      type: 'demo',
+      src: '/project-media/tax-agent-feature-demo.html?chapter=8',
+      previewSrc: '/project-media/tax-agent-feature-demo.html?preview=review',
+      title: '财税 Agent Harness 功能演示中的审核与回读画面',
+      caption: '新版功能演示的回读画面。合成发票 F002 的用途修改已通过数据库回读核验。',
     },
     proof: '审核确认后写入，实际保存值经过数据库回读核验。',
     takeaways: [

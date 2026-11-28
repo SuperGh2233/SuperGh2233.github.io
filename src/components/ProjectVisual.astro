@@ -25,6 +25,23 @@ const { visual, detail = false } = Astro.props;
         </figcaption>
       )}
     </>
+  ) : visual.type === 'demo' ? (
+    <>
+      <iframe
+        class="project-visual-demo"
+        src={visual.previewSrc}
+        title={visual.title}
+        loading="lazy"
+        sandbox="allow-scripts"
+        tabindex="-1"
+      ></iframe>
+      {detail && (
+        <figcaption class="project-visual-caption">
+          <span>{visual.caption}</span>
+          <a href={visual.src} target="_blank" rel="noreferrer">播放功能演示 <span aria-hidden="true">↗</span></a>
+        </figcaption>
+      )}
+    </>
   ) : (
     <>
       <figcaption>{visual.label}</figcaption>

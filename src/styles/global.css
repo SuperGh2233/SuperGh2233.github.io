@@ -164,6 +164,10 @@ button, input { font: inherit; }
 .project-visual-photo-contain img { object-fit: contain; object-position: center; }
 .project-visual-detail .project-visual-photo { aspect-ratio: auto; }
 .project-visual-detail .project-visual-photo img { height: auto; object-fit: contain; }
+.project-visual-demo {
+  display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px;
+  background: #f7f7f5; pointer-events: none;
+}
 .project-visual-caption {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
   margin-top: 9px; color: var(--muted); font-size: 12px;
