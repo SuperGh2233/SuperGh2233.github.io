@@ -75,7 +75,7 @@ const showcases: Record<string, ProjectShowcase> = {
     visual: {
       type: 'demo',
       src: '/project-media/tax-agent-feature-demo.html?chapter=8',
-      previewSrc: '/project-media/tax-agent-feature-demo.html?preview=review',
+      previewSrc: '/project-media/tax-agent-feature-demo.html?preview=review&v=2',
       title: '财税 Agent Harness 功能演示中的审核与回读画面',
       caption: '新版功能演示的回读画面。合成发票 F002 的用途修改已通过数据库回读核验。',
     },
