@@ -419,7 +419,7 @@ body.capture .player-head, body.capture .bar, body.capture .chapters, body.captu
 body.capture .viewport { width:1600px; height:900px; aspect-ratio:auto; border-radius:0; box-shadow:none }
 /* Portfolio preview of the demo's saved invoice. */
 body.review-preview .viewport { width:100vw; height:auto; aspect-ratio:16 / 9 }
-body.review-preview #cursor { display:none }
+body.review-preview #cursor, body.review-preview .chapter-tag { display:none }
 </style>
 </head>
 <body>
@@ -1276,11 +1276,12 @@ window.__start = (i, play = true) => { setPlaying(play); start(i) }
 window.__setPlaying = setPlaying
 if (params.get('preview') === 'review') {
   document.body.classList.add('capture', 'review-preview')
+  stage.classList.add('instant')
   setPlaying(false)
   fresh()
   reviewPage({verification: verificationSingle()})
   settle()
-  say('<b>verified=true</b> · F002 的用途修改已通过数据库回读核验。')
+  say('<span><b>verified=true</b> · F002 的用途修改已通过数据库回读核验。</span>')
   fit()
   return
 }
