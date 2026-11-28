@@ -100,18 +100,6 @@
       ],
       "detailHref": "/projects/studybloom/",
       "href": "https://github.com/SuperGh2233/StudyBloom"
-    },
-    {
-      "title": "SoilNet-Fusion",
-      "description": "面向多模态土壤有机碳预测的研究，关注气候主导的残差融合与多源特征对齐。",
-      "status": "学术研究",
-      "tags": [
-        "Multimodal Learning",
-        "SOC Prediction",
-        "Remote Sensing"
-      ],
-      "detailHref": "/projects/soilnet-fusion/",
-      "href": "https://github.com/SuperGh2233/soilnet-fusion"
     }
   ]
 }

@@ -17,7 +17,7 @@ export type ProjectVisual =
     }
   | {
       type: 'flow';
-      tone: 'slate' | 'teal' | 'violet' | 'green';
+      tone: 'slate' | 'teal' | 'violet';
       label: string;
       steps: { title: string; detail: string }[];
     };
@@ -157,25 +157,6 @@ const showcases: Record<string, ProjectShowcase> = {
       { title: '工程重点', detail: '通过数据库 RPC 记录专注片段，以明确的授权范围控制好友可见的日历和概要。' },
     ],
     links: [{ label: '查看测试与验收清单', href: 'https://github.com/SuperGh2233/StudyBloom/blob/main/TESTING.md' }],
-  },
-  '/projects/soilnet-fusion/': {
-    visual: {
-      type: 'flow',
-      tone: 'green',
-      label: '多模态模型结构',
-      steps: [
-        { title: '气候时序', detail: '提取主分支表征' },
-        { title: '遥感与静态特征', detail: '作为补充信息' },
-        { title: '残差融合', detail: '气候主分支接收跨模态残差' },
-        { title: 'SOC 回归', detail: '预测土壤有机碳含量' },
-      ],
-    },
-    proof: '以气候表征为主，用遥感与静态信息提供残差修正。',
-    takeaways: [
-      { title: '研究重点', detail: '比较气候基线与多模态融合配置，考察补充模态能否带来稳定的预测增益。' },
-      { title: '怎么验证', detail: '固定训练与测试划分和随机种子，在同一目标处理口径下对比 R² 与 RMSE。' },
-    ],
-    links: [{ label: '查看融合实现', href: 'https://github.com/SuperGh2233/soilnet-fusion' }],
   },
 };
 
