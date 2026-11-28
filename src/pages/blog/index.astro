@@ -1,39 +1,25 @@
 ---
-import { getCollection } from 'astro:content';
+import ArticleCard from '../../components/ArticleCard.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedPosts } from '../../blog';
 
-const posts = (await getCollection('blog', ({ data }) => !data.draft))
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const posts = await getPublishedPosts();
 ---
-<BaseLayout title="技术文章 | 郭昊" description="关于 AI 应用开发、Agent 工程、RAG 与软件工程实践的技术文章。">
+<BaseLayout title="技术文章 | 郭昊" description="关于 Agent 执行、RAG 检索与 Java 后端的项目复盘和技术笔记。">
   <section class="page-hero">
     <div class="container">
-      <div class="eyebrow">NOTES & ARTICLES</div>
       <h1>技术文章</h1>
-      <p>记录学习过程中的理解、项目实践中的取舍，以及值得复用的工程经验。</p>
+      <p>我在做 Agent、RAG 和 Java 后端项目时遇到的问题、做出的技术取舍，以及验证过程。</p>
     </div>
   </section>
   <section class="section">
     <div class="container">
       {posts.length > 0 ? (
-        <div style="display:grid;gap:14px">
-          {posts.map((post) => (
-            <a href={'/blog/' + post.id + '/'} class="project-card" style="min-height:0">
-              <div class="project-top">
-                <span class="project-code">{post.data.pubDate.toLocaleDateString('zh-CN')}</span>
-                <span class="status">{post.data.tags[0] ?? '技术笔记'}</span>
-              </div>
-              <h3>{post.data.title}</h3>
-              <p>{post.data.description}</p>
-            </a>
-          ))}
+        <div class="article-list">
+          {posts.map((post) => <ArticleCard post={post} headingLevel={2} />)}
         </div>
       ) : (
-        <div class="empty-state">
-          <span class="empty-icon" aria-hidden="true">✎</span>
-          <h2>文章正在整理中</h2>
-          <p>我会从真实项目和技术学习出发，逐步发布 Agent、RAG、Java 后端与工程实践相关的文章。这里不会用虚构内容填充。</p>
-        </div>
+        <p>暂未发布文章。</p>
       )}
     </div>
   </section>

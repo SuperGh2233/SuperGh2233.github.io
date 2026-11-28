@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { haoCli } from '../../project-catalog';
+
+const repository = 'https://github.com/SuperGh2233/AgentCli';
+---
+<BaseLayout title="Hao CLI 项目案例 | 郭昊" description={haoCli.description}>
+  <section class="page-hero">
+    <div class="container">
+      <div class="eyebrow">个人项目 · 持续开发中</div>
+      <h1>{haoCli.title}</h1>
+      <p>{haoCli.description}</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href={repository} target="_blank" rel="noreferrer">查看 GitHub 仓库 <span aria-hidden="true">↗</span></a>
+        <a class="button" href="/projects/">返回项目作品</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>我在解决什么问题</h2>
+      <p>我在独立开发和维护 Hao CLI，目标是让 Java 应用能直接嵌入 Agent Runtime，也让终端助手具备检查工作区、修改代码和执行验证的完整流程。通过统一的运行时，我可以测试上下文管理、权限和工具调度对任务结果的影响。</p>
+
+      <h2>同一个执行内核如何复用</h2>
+      <p><code>AgentLoop</code> 负责请求模型、执行工具、写回对话，并管理取消、预算与事件。ReAct、计划执行的任务节点、多 Agent 协作中的子任务和进程内 SDK 复用这个内核。压缩、技能加载和诊断注入通过 <code>TurnHook</code> 接入，可以分别开启或关闭。</p>
+
+      <h2>上下文如何控制</h2>
+      <p>项目规则通过 <code>HAO.md</code> 按工作范围加载。超大的工具结果先落盘，会话保留预览和取回线索。上下文压力升高时，再根据预算对旧工具结果进行裁剪、折叠和摘要。这样可以把压缩策略拆开观察，也能保留后续核对所需的信息。</p>
+
+      <h2>工具权限如何检查</h2>
+      <p>工具注册入口负责暴露工具定义和检查调用。工具进入执行环节时，运行时执行策略和参数检查，并记录拒绝原因。无界面模式默认只读，有明确需求时可以为指定命令配置白名单。</p>
+
+      <h2>当前能验证什么</h2>
+      <ul>
+        <li>交互式终端支持 ReAct、Plan-and-Execute、Multi-Agent 和 MCP，进程内接入可以使用最小 <code>HaoRuntime</code> SDK。</li>
+        <li>评测已接入 Harbor 和 Terminal-Bench，支持按压缩阶段关闭机制并做消融对比。正式对外成绩仍在验证中。</li>
+      </ul>
+      <p><a href={repository + '/blob/main/docs/architecture/HAO-RUNTIME-ARCHITECTURE.md'} target="_blank" rel="noreferrer">运行时架构</a> · <a href={repository + '/blob/main/docs/architecture/CONTEXT-ENGINEERING.md'} target="_blank" rel="noreferrer">上下文工程</a> · <a href={repository + '/blob/main/docs/evals/terminal-bench-ledger.md'} target="_blank" rel="noreferrer">评测台账</a></p>
+    </div>
+  </section>
+</BaseLayout>

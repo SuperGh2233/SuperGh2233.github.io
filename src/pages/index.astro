@@ -1,80 +1,44 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ArticleCard from '../components/ArticleCard.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import SectionHeading from '../components/SectionHeading.astro';
+import { getPublishedPosts } from '../blog';
+import { haoCli, projects } from '../project-catalog';
 
-const featuredProjects = [
-  {
-    code: 'PROJECT / 01',
-    title: 'Tax Agent Harness',
-    description: '面向财税业务场景的可靠执行框架，重点实践任务记忆、工具协作、一次性授权、幂等写入与数据库回读核验。',
-    status: '演示项目',
-    statusTone: 'neutral',
-    tags: ['Java 21', 'Spring Boot', 'Agent Harness', 'React'],
-    detailHref: '/projects/tax-agent-harness/',
-    href: 'https://github.com/SuperGh2233/tax-agent-harness',
-  },
-  {
-    code: 'PROJECT / 02',
-    title: 'SchedX-Agent',
-    description: '面向 Linux 混合负载的自适应资源管控 Agent，将系统观测、策略提案、白名单执行、Canary 验证与回滚连接成闭环。',
-    status: '系统工程项目',
-    statusTone: 'neutral',
-    tags: ['Python', 'Linux', 'sched_ext', 'eBPF'],
-    detailHref: '/projects/schedx-agent/',
-    href: 'https://github.com/SuperGh2233/SchedX-Agent',
-  },
-  {
-    code: 'PROJECT / 03',
-    title: 'RAGent · AI 科研助手',
-    description: '基于 ReAct Agent、SSE 流式交互、Kafka 异步文献处理和 Elasticsearch BM25 + KNN 混合检索构建的科研辅助系统。',
-    status: '工程项目',
-    statusTone: 'neutral',
-    tags: ['Java 17', 'Spring Boot', 'Kafka', 'Elasticsearch'],
-    detailHref: '/projects/ragent/',
-    href: 'https://github.com/SuperGh2233/Article-Helper-xys',
-  },
-  {
-    code: 'PRACTICE / 04',
-    title: '企业知识库 RAG',
-    description: '面向投标资料检索与方案复用的企业工程实践，涉及文档解析、异步索引、混合召回、RRF 融合与 Rerank。',
-    status: '工程实践',
-    statusTone: 'neutral',
-    tags: ['Java', 'Elasticsearch', 'BM25 + KNN', 'RRF'],
-    detailHref: '/projects/enterprise-rag/',
-  },
-];
-const skills = [
-  { title: 'Agent Engineering', text: 'ReAct、任务规划、工具调用、MCP、记忆与执行控制' },
-  { title: 'RAG & Retrieval', text: '文档解析、语义切片、BM25、向量检索、RRF、Rerank' },
-  { title: 'Backend Engineering', text: 'Java、Spring Boot、PostgreSQL、Redis、Kafka' },
-  { title: 'LLM Applications', text: 'Prompt 设计、结构化输出、工作流编排与效果评估' },
-];
+const featuredProjects = projects.filter((project) => project.featured);
+const latestPosts = (await getPublishedPosts()).slice(0, 3);
 ---
 <BaseLayout>
   <section class="hero">
-    <div class="container">
-      <div class="eyebrow">AI APPLICATION · AGENT ENGINEERING</div>
-      <h1>让 AI 不止于对话，<br /><span class="accent">更能解决真实问题。</span></h1>
-      <p class="hero-copy">
-        你好，我是郭昊。河南大学计算机技术硕士在读，关注 AI 应用开发、Agent 工程与 RAG 系统。
-        我喜欢把模型能力转化为可运行、可验证、可持续迭代的软件系统。
-      </p>
-      <div class="hero-actions">
-        <a class="button button-primary" href="/projects/">查看项目作品 <span aria-hidden="true">→</span></a>
-        <a class="button" href="https://github.com/SuperGh2233" target="_blank" rel="noreferrer">访问 GitHub <span aria-hidden="true">↗</span></a>
+    <div class="container hero-layout">
+      <div>
+        <h1>郭昊 <span class="accent">AI 应用开发与 Agent 工程</span></h1>
+        <p class="hero-copy">我用 Java 和 Spring Boot 构建 Agent 与 RAG 系统。做过企业投标知识库和可核验写入的财税 Agent，现在在开发可嵌入的 Java Agent Runtime。</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="/projects/">查看项目案例 <span aria-hidden="true">→</span></a>
+          <a class="button" href="https://github.com/SuperGh2233" target="_blank" rel="noreferrer">访问 GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="hero-background">河南大学 · 计算机技术硕士在读 · 预计 2027 年毕业</p>
       </div>
-      <div class="hero-meta">
-        <span><strong>Focus</strong> Agent / RAG / LLM</span>
-        <span><strong>Education</strong> 河南大学 · 计算机技术硕士</span>
-        <span><strong>Expected</strong> 2027 毕业</span>
-      </div>
+
+      <aside class="current-project" aria-labelledby="current-project-title">
+        <p class="status status-blue">{haoCli.status}</p>
+        <h2 id="current-project-title">{haoCli.title}</h2>
+        <p>{haoCli.description}</p>
+        <ul class="current-project-topics">
+          <li>可嵌入的 Java Runtime</li>
+          <li>按任务加载上下文与分层压缩</li>
+          <li>Terminal-Bench 实验与消融验证</li>
+        </ul>
+        <a class="text-link" href={haoCli.detailHref}>查看 Hao CLI 案例 <span aria-hidden="true">→</span></a>
+      </aside>
     </div>
   </section>
 
   <section class="section">
     <div class="container">
-      <SectionHeading kicker="Selected Work" title="代表项目" description="从企业知识库到 Agent 系统，记录问题拆解、技术实现与工程实践。">
+      <SectionHeading title="代表项目">
         <a class="text-link" href="/projects/">全部项目 <span aria-hidden="true">→</span></a>
       </SectionHeading>
       <div class="project-grid">
@@ -83,29 +47,16 @@ const skills = [
     </div>
   </section>
 
-  <section class="section">
-    <div class="container">
-      <SectionHeading kicker="Technical Focus" title="技术方向" description="以业务问题为起点，关注系统设计、效果评估与工程可靠性。" />
-      <div class="skill-grid">
-        {skills.map((skill) => (
-          <article class="skill-card">
-            <h3>{skill.title}</h3>
-            <p>{skill.text}</p>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <div class="callout">
-        <div>
-          <h2>持续学习，也持续构建。</h2>
-          <p>这里会逐步整理项目复盘、技术笔记与 Agent 工程实践。</p>
+  {latestPosts.length > 0 && (
+    <section class="section">
+      <div class="container">
+        <SectionHeading title="最新文章">
+          <a class="text-link" href="/blog/">全部文章 <span aria-hidden="true">→</span></a>
+        </SectionHeading>
+        <div class="article-list">
+          {latestPosts.map((post) => <ArticleCard post={post} />)}
         </div>
-        <a class="button button-primary" href="/blog/">阅读技术文章 <span aria-hidden="true">→</span></a>
       </div>
-    </div>
-  </section>
+    </section>
+  )}
 </BaseLayout>

@@ -1,96 +1,18 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-
-const projects = [
-  {
-    code: 'PROJECT / 01',
-    title: 'Tax Agent Harness',
-    description: '财税业务场景下的可靠 Agent 执行框架，结合任务记忆、工具协作、一次性授权、幂等写入和数据库回读，验证有副作用任务的安全执行。',
-    status: '演示项目',
-    tags: ['Java 21', 'Spring Boot', 'React', 'SQLite', 'Agent Harness'],
-    detailHref: '/projects/tax-agent-harness/',
-    href: 'https://github.com/SuperGh2233/tax-agent-harness',
-  },
-  {
-    code: 'PROJECT / 02',
-    title: 'SchedX-Agent',
-    description: '面向 Linux 混合负载的自适应资源管控 Agent，将系统观测、策略提案、白名单执行、Canary 验证与回滚连接成闭环。',
-    status: '系统工程项目',
-    tags: ['Python', 'Linux', 'sched_ext', 'eBPF'],
-    detailHref: '/projects/schedx-agent/',
-    href: 'https://github.com/SuperGh2233/SchedX-Agent',
-  },
-  {
-    code: 'PROJECT / 03',
-    title: 'RAGent · AI 科研助手',
-    description: '基于 ReAct Agent、SSE 流式交互、Kafka 异步文献处理和 Elasticsearch BM25 + KNN 混合检索构建的科研辅助系统。',
-    status: '工程项目',
-    tags: ['Java 17', 'Spring Boot', 'Vue 3', 'Kafka', 'Elasticsearch'],
-    detailHref: '/projects/ragent/',
-    href: 'https://github.com/SuperGh2233/Article-Helper-xys',
-  },
-  {
-    code: 'PRACTICE / 04',
-    title: '企业知识库 RAG',
-    description: '面向投标材料检索与方案复用的企业工程实践，涉及文档解析、异步处理、文件级索引、BM25 与 KNN 混合召回、RRF 融合及 Rerank。该案例不公开企业内部代码与数据。',
-    status: '工程实践',
-    tags: ['Java', 'Spring Boot', 'Kafka', 'Elasticsearch', 'RAG'],
-    detailHref: '/projects/enterprise-rag/',
-  },
-  {
-    code: 'PROJECT / 05',
-    title: 'OfferPilot',
-    description: '面向个人求职准备的训练系统，围绕算法题、Java 八股、每日 Planner、知识图谱、间隔复习和模拟面试建立学习闭环。',
-    status: '个人产品',
-    tags: ['Next.js 16', 'TypeScript', 'Supabase', 'SQLite', 'AI'],
-    detailHref: '/projects/offerpilot/',
-    href: 'https://github.com/SuperGh2233/OfferPilot',
-  },
-  {
-    code: 'PROJECT / 06',
-    title: 'StudyBloom',
-    description: '面向个人与学习搭子的学习计划日历，整合每日任务、专注计时、学习记录、目标统计与好友陪伴。',
-    status: '应用项目',
-    tags: ['React 19', 'TypeScript', 'Supabase', 'PWA'],
-    detailHref: '/projects/studybloom/',
-    href: 'https://github.com/SuperGh2233/StudyBloom',
-  },
-  {
-    code: 'RESEARCH / 07',
-    title: 'SoilNet-Fusion',
-    description: '围绕多模态土壤有机碳预测开展研究，关注气候主导的残差融合与多源特征对齐。研究结果以论文最终版本为准。',
-    status: '学术研究',
-    tags: ['Multimodal Learning', 'SOC Prediction', 'Remote Sensing'],
-    href: 'https://github.com/SuperGh2233/soilnet-fusion',
-  },
-  {
-    code: 'PROJECT / 08',
-    title: 'PaiCLI（AgentCli）',
-    description: '面向开发者的终端 Agent，探索 ReAct、Plan-and-Execute、Multi-Agent、MCP、代码检索与记忆管理；项目仍在持续开发，暂不作为当前重点展示。',
-    status: '持续开发中',
-    statusTone: 'blue',
-    tags: ['Java 17', 'Maven', 'Agent', 'MCP', 'SQLite'],
-    href: 'https://github.com/SuperGh2233/AgentCli',
-  },
-];
+import { projects } from '../../project-catalog';
 ---
 <BaseLayout title="项目作品 | 郭昊" description="郭昊的 AI Agent、RAG、企业应用与学术研究项目作品集。">
   <section class="page-hero">
     <div class="container">
-      <div class="eyebrow">PROJECTS & PRACTICE</div>
       <h1>项目作品</h1>
-      <p>项目不只是技术栈的罗列，更重要的是它解决了什么问题、如何实现，以及从中学到了什么。</p>
+      <p>Agent Runtime、企业 RAG 和其他工程与研究项目。案例页记录业务场景、技术取舍和验证过程。</p>
     </div>
   </section>
   <section class="section">
-    <div class="container">
-      <div class="project-grid">
-        {projects.map((project) => <ProjectCard {...project} />)}
-      </div>
-      <p style="margin-top:24px;color:var(--muted);font-size:13px">
-        注：项目状态按当前实际进度标注；企业实践仅展示经过脱敏的技术概述，不包含内部代码、客户信息或业务数据。
-      </p>
+    <div class="container project-grid">
+      {projects.map((project) => <ProjectCard {...project} headingLevel={2} />)}
     </div>
   </section>
 </BaseLayout>

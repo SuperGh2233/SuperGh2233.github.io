@@ -1,12 +1,11 @@
 ---
-interface Props { kicker: string; title: string; description?: string; }
-const { kicker, title, description } = Astro.props;
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
 ---
 <div class="section-heading">
-  <div>
-    <div class="section-kicker">{kicker}</div>
-    <h2 class="section-title">{title}</h2>
-    {description && <p class="section-description">{description}</p>}
-  </div>
+  <h2 class="section-title">{title}</h2>
   <slot />
 </div>
