@@ -6,10 +6,11 @@ export type ProjectVisual =
       height: number;
       alt: string;
       caption: string;
+      fit?: 'contain';
     }
   | {
       type: 'flow';
-      tone: 'slate' | 'teal' | 'violet' | 'amber' | 'green';
+      tone: 'slate' | 'teal' | 'violet' | 'green';
       label: string;
       steps: { title: string; detail: string }[];
     };
@@ -119,34 +120,30 @@ const showcases: Record<string, ProjectShowcase> = {
   },
   '/projects/offerpilot/': {
     visual: {
-      type: 'flow',
-      tone: 'amber',
-      label: '每日训练流程',
-      steps: [
-        { title: '生成计划', detail: '新学、欠账和到期复习' },
-        { title: '主动回忆', detail: '算法与 Java 八股训练' },
-        { title: '记录反馈', detail: '关键点、掌握度和遗漏' },
-        { title: '安排复习', detail: '按下一次到期时间续练' },
-      ],
+      type: 'image',
+      src: '/project-media/offerpilot-live-login.jpg',
+      width: 720,
+      height: 480,
+      alt: 'OfferPilot 线上训练系统登录页，展示邮箱登录和注册入口',
+      caption: 'OfferPilot 线上登录页实拍，2026-11-28。',
+      fit: 'contain',
     },
     proof: '每日计划、主动回忆和间隔复习构成一个训练循环。',
     takeaways: [
       { title: '产品重点', detail: '在一个队列中协调新学、历史欠账和到期复习，完成一题可以直接进入下一题。' },
-      { title: '怎么体验', detail: '可通过已有公开站点查看产品，源码提供独立 SQLite Demo 和本地回归入口。' },
+      { title: '怎么体验', detail: '线上站点提供登录和注册入口，源码提供独立 SQLite Demo 和本地回归入口。' },
     ],
     links: [{ label: '查看本地演示说明', href: 'https://github.com/SuperGh2233/OfferPilot#readme' }],
   },
   '/projects/studybloom/': {
     visual: {
-      type: 'flow',
-      tone: 'green',
-      label: '从计划到完成一次学习',
-      steps: [
-        { title: '安排任务', detail: '日历里的今日学习计划' },
-        { title: '开始专注', detail: '自由计时或番茄模式' },
-        { title: '保存记录', detail: '任务完成与有效时长' },
-        { title: '学习搭子', detail: '按授权共享有限概要' },
-      ],
+      type: 'image',
+      src: '/project-media/studybloom-live-login.jpg',
+      width: 1280,
+      height: 720,
+      alt: 'StudyBloom 线上登录页，展示学习计划日历的品牌介绍和登录表单',
+      caption: 'StudyBloom 线上登录页实拍，2026-11-28。',
+      fit: 'contain',
     },
     proof: '任务、专注记录与好友授权在一个日历应用中联动。',
     takeaways: [

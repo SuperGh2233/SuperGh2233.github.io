@@ -15,7 +15,7 @@ const { visual, detail = false } = Astro.props;
 ]}>
   {visual.type === 'image' ? (
     <>
-      <div class="project-visual-photo">
+      <div class:list={['project-visual-photo', visual.fit === 'contain' && 'project-visual-photo-contain']}>
         <img src={visual.src} width={visual.width} height={visual.height} alt={visual.alt} loading="lazy" decoding="async" />
       </div>
       {detail && (
