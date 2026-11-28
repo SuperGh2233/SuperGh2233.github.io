@@ -3,13 +3,13 @@ interface Props {
   title: string;
   description: string;
   status: string;
-  tags: string[];
+  tags?: string[];
   href?: string;
   detailHref?: string;
   inProgress?: boolean;
   headingLevel?: 2 | 3;
 }
-const { title, description, status, tags, href, detailHref, inProgress, headingLevel = 3 } = Astro.props;
+const { title, description, status, tags = [], href, detailHref, inProgress, headingLevel = 3 } = Astro.props;
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
 ---
 <article class="project-card">

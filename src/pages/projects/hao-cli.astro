@@ -2,14 +2,16 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { haoCli } from '../../project-catalog';
 
+const title = haoCli?.title ?? 'Hao CLI';
+const description = haoCli?.description ?? '用 Java 构建的终端编程助手和可嵌入 Agent Runtime。';
 const repository = 'https://github.com/SuperGh2233/AgentCli';
 ---
-<BaseLayout title="Hao CLI 项目案例 | 郭昊" description={haoCli.description}>
+<BaseLayout title={title + ' 项目案例'} description={description}>
   <section class="page-hero">
     <div class="container">
       <div class="eyebrow">个人项目 · 持续开发中</div>
-      <h1>{haoCli.title}</h1>
-      <p>{haoCli.description}</p>
+      <h1>{title}</h1>
+      <p>{description}</p>
       <div class="hero-actions">
         <a class="button button-primary" href={repository} target="_blank" rel="noreferrer">查看 GitHub 仓库 <span aria-hidden="true">↗</span></a>
         <a class="button" href="/projects/">返回项目作品</a>

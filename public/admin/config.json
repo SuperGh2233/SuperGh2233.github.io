@@ -1,0 +1,270 @@
+{
+  "$schema": "https://unpkg.com/@sveltia/cms@0.250.2/schema/sveltia-cms.json",
+  "site_url": "https://supergh2233.github.io",
+  "backend": {
+    "name": "github",
+    "repo": "SuperGh2233/SuperGh2233.github.io",
+    "branch": "main",
+    "auth_methods": [
+      "token"
+    ]
+  },
+  "media_folder": "public/uploads",
+  "public_folder": "/uploads",
+  "collections": [
+    {
+      "name": "settings",
+      "label": "网站资料",
+      "files": [
+        {
+          "name": "profile",
+          "label": "个人简介",
+          "file": "src/profile.json",
+          "format": "json",
+          "fields": [
+            {
+              "name": "name",
+              "label": "姓名",
+              "widget": "string"
+            },
+            {
+              "name": "initials",
+              "label": "导航标识",
+              "widget": "string",
+              "hint": "显示在导航栏左侧的短标识，例如 GH。"
+            },
+            {
+              "name": "headline",
+              "label": "首页职业定位",
+              "widget": "string"
+            },
+            {
+              "name": "summary",
+              "label": "首页介绍",
+              "widget": "text"
+            },
+            {
+              "name": "education",
+              "label": "教育信息",
+              "widget": "string"
+            },
+            {
+              "name": "experience",
+              "label": "关于我 · 工程经历",
+              "widget": "text"
+            },
+            {
+              "name": "currentWork",
+              "label": "关于我 · 近期工作",
+              "widget": "text"
+            },
+            {
+              "name": "jobFocus",
+              "label": "关于我 · 求职方向",
+              "widget": "text"
+            },
+            {
+              "name": "githubUrl",
+              "label": "GitHub 主页",
+              "widget": "string",
+              "pattern": [
+                "^https://[^\\s]+$",
+                "请输入以 https:// 开头的链接。"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "projects",
+          "label": "项目列表",
+          "file": "src/projects.json",
+          "format": "json",
+          "fields": [
+            {
+              "name": "projects",
+              "label": "项目",
+              "widget": "list",
+              "required": false,
+              "default": [],
+              "summary": "{{fields.title}}",
+              "collapsed": true,
+              "fields": [
+                {
+                  "name": "title",
+                  "label": "项目名称",
+                  "widget": "string"
+                },
+                {
+                  "name": "description",
+                  "label": "项目简介",
+                  "widget": "text"
+                },
+                {
+                  "name": "status",
+                  "label": "状态",
+                  "widget": "string"
+                },
+                {
+                  "name": "tags",
+                  "label": "技术标签",
+                  "widget": "list",
+                  "required": false,
+                  "field": {
+                    "name": "tag",
+                    "label": "标签",
+                    "widget": "string"
+                  }
+                },
+                {
+                  "name": "href",
+                  "label": "外部链接",
+                  "widget": "string",
+                  "required": false,
+                  "pattern": [
+                    "^https://[^\\s]+$",
+                    "请输入以 https:// 开头的链接。"
+                  ]
+                },
+                {
+                  "name": "detailHref",
+                  "label": "站内案例",
+                  "widget": "select",
+                  "required": false,
+                  "options": [
+                    {
+                      "label": "Hao CLI",
+                      "value": "/projects/hao-cli/"
+                    },
+                    {
+                      "label": "企业知识库 RAG",
+                      "value": "/projects/enterprise-rag/"
+                    },
+                    {
+                      "label": "Tax Agent Harness",
+                      "value": "/projects/tax-agent-harness/"
+                    },
+                    {
+                      "label": "RAGent",
+                      "value": "/projects/ragent/"
+                    },
+                    {
+                      "label": "SchedX-Agent",
+                      "value": "/projects/schedx-agent/"
+                    },
+                    {
+                      "label": "OfferPilot",
+                      "value": "/projects/offerpilot/"
+                    },
+                    {
+                      "label": "StudyBloom",
+                      "value": "/projects/studybloom/"
+                    }
+                  ]
+                },
+                {
+                  "name": "featured",
+                  "label": "显示在首页代表项目",
+                  "widget": "boolean",
+                  "required": false,
+                  "default": false
+                },
+                {
+                  "name": "inProgress",
+                  "label": "高亮项目状态",
+                  "widget": "boolean",
+                  "required": false,
+                  "default": false
+                },
+                {
+                  "name": "spotlight",
+                  "label": "设为首页当前项目",
+                  "widget": "boolean",
+                  "required": false,
+                  "default": false,
+                  "hint": "如果勾选了多个，首页显示列表排序最靠前的一项。"
+                },
+                {
+                  "name": "highlights",
+                  "label": "当前项目要点",
+                  "widget": "list",
+                  "required": false,
+                  "field": {
+                    "name": "highlight",
+                    "label": "要点",
+                    "widget": "string"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "posts",
+      "label": "技术文章",
+      "label_singular": "技术文章",
+      "folder": "src/content/blog",
+      "create": true,
+      "extension": "mdx",
+      "format": "yaml-frontmatter",
+      "slug": "{{slug}}",
+      "preview_path": "blog/{{slug}}/",
+      "fields": [
+        {
+          "name": "title",
+          "label": "标题",
+          "widget": "string"
+        },
+        {
+          "name": "description",
+          "label": "摘要",
+          "widget": "text"
+        },
+        {
+          "name": "pubDate",
+          "label": "发布日期",
+          "widget": "datetime",
+          "format": "YYYY-MM-DD",
+          "date_format": "YYYY-MM-DD",
+          "time_format": false
+        },
+        {
+          "name": "updatedDate",
+          "label": "更新日期",
+          "widget": "datetime",
+          "required": false,
+          "default": "",
+          "format": "YYYY-MM-DD",
+          "date_format": "YYYY-MM-DD",
+          "time_format": false
+        },
+        {
+          "name": "tags",
+          "label": "标签",
+          "widget": "list",
+          "required": false,
+          "field": {
+            "name": "tag",
+            "label": "标签",
+            "widget": "string"
+          }
+        },
+        {
+          "name": "draft",
+          "label": "草稿",
+          "widget": "boolean",
+          "required": false,
+          "default": true,
+          "hint": "打开时文章不会显示在网站上。关闭后保存，由 GitHub Actions 发布。"
+        },
+        {
+          "name": "body",
+          "label": "正文",
+          "widget": "markdown",
+          "hint": "可用 Markdown 编写。包含 MDX 组件的文章请在源码模式维护。"
+        }
+      ]
+    }
+  ]
+}

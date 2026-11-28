@@ -1,0 +1,11 @@
+{
+  "name": "郭昊",
+  "initials": "GH",
+  "headline": "AI 应用开发与 Agent 工程",
+  "summary": "我用 Java 和 Spring Boot 构建 Agent 与 RAG 系统。做过企业投标知识库和可核验写入的财税 Agent，现在在开发可嵌入的 Java Agent Runtime。",
+  "education": "河南大学 · 计算机技术硕士在读 · 预计 2027 年毕业",
+  "experience": "我曾参与企业知识库、投标材料智能检索和 AI 自动化工作流的开发。在投标知识库项目中，我负责需求调研、技术方案设计和核心功能开发，工作涉及文档解析、异步处理、混合召回与效果评估。",
+  "currentWork": "目前我在独立开发 Hao CLI，探索 Java Agent Runtime 的复用、工具权限、上下文预算和可复现评测。我也通过财税 Agent Harness 实践如何约束和核验有副作用的工具操作。",
+  "jobFocus": "我正在寻找 AI 应用开发、Agent 工程和 RAG 后端相关岗位。常用 Java、Spring Boot、Elasticsearch、Kafka、Redis 和 PostgreSQL。",
+  "githubUrl": "https://github.com/SuperGh2233"
+}
