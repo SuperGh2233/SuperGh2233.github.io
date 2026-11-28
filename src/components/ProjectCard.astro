@@ -1,4 +1,7 @@
 ---
+import ProjectVisual from './ProjectVisual.astro';
+import { getProjectShowcase } from '../project-showcases';
+
 interface Props {
   title: string;
   description: string;
@@ -8,21 +11,29 @@ interface Props {
   detailHref?: string;
   inProgress?: boolean;
   headingLevel?: 2 | 3;
+  lead?: boolean;
 }
-const { title, description, status, tags = [], href, detailHref, inProgress, headingLevel = 3 } = Astro.props;
+const { title, description, status, tags = [], href, detailHref, inProgress, headingLevel = 3, lead = false } = Astro.props;
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
+const showcase = getProjectShowcase(detailHref);
 ---
-<article class="project-card">
-  <span class:list={['status', inProgress && 'status-blue']}>{status}</span>
-  <Heading>{title}</Heading>
-  <p>{description}</p>
-  <div class="tag-list">
-    {tags.map((tag) => <span class="tag">{tag}</span>)}
+<article class:list={['project-card', lead && 'project-card-lead', lead && showcase && 'project-card-split']}>
+  {showcase && <ProjectVisual visual={showcase.visual} />}
+  <div class="project-card-content">
+    <span class:list={['status', inProgress && 'status-blue']}>{status}</span>
+    <Heading>{title}</Heading>
+    <p>{description}</p>
+    {showcase && <p class="project-proof">{showcase.proof}</p>}
+    {tags.length > 0 && (
+      <div class="tag-list">
+        {tags.map((tag) => <span class="tag">{tag}</span>)}
+      </div>
+    )}
+    {(detailHref || href) && (
+      <div class="project-actions">
+        {detailHref && <a class="text-link" href={detailHref} aria-label={'查看案例：' + title}>查看案例 <span aria-hidden="true">→</span></a>}
+        {href && <a class="text-link" href={href} aria-label={'GitHub 仓库：' + title} target="_blank" rel="noreferrer">GitHub 仓库 <span aria-hidden="true">↗</span></a>}
+      </div>
+    )}
   </div>
-  {(detailHref || href) && (
-    <div class="project-actions">
-      {detailHref && <a class="text-link" href={detailHref} aria-label={'查看案例：' + title}>查看案例 <span aria-hidden="true">→</span></a>}
-      {href && <a class="text-link" href={href} aria-label={'GitHub 仓库：' + title} target="_blank" rel="noreferrer">GitHub 仓库 <span aria-hidden="true">↗</span></a>}
-    </div>
-  )}
 </article>

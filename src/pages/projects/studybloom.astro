@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseOverview from '../../components/CaseOverview.astro';
 import Mermaid from '../../components/Mermaid.astro';
 
 const architecture = `flowchart TD
@@ -24,7 +25,6 @@ const stack = ['React 19', 'TypeScript', 'Vite', 'Tailwind CSS', 'Supabase Auth'
 >
   <section class="page-hero">
     <div class="container">
-      <div class="eyebrow">PROJECT CASE STUDY / 06</div>
       <h1>StudyBloom</h1>
       <p>围绕个人学习计划与学习搭子设计的日历应用，让计划、专注、记录和复盘形成一个轻量闭环。</p>
       <div class="hero-actions">
@@ -38,6 +38,8 @@ const stack = ['React 19', 'TypeScript', 'Vite', 'Tailwind CSS', 'Supabase Auth'
       </div>
     </div>
   </section>
+
+  <CaseOverview project="studybloom" />
 
   <section class="section">
     <div class="container prose">

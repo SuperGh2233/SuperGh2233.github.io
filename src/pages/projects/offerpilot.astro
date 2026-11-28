@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseOverview from '../../components/CaseOverview.astro';
 import Mermaid from '../../components/Mermaid.astro';
 
 const architecture = `flowchart TD
@@ -26,7 +27,6 @@ const stack = ['Next.js 16', 'React 19', 'TypeScript strict', 'Tailwind CSS 4', 
 >
   <section class="page-hero">
     <div class="container">
-      <div class="eyebrow">PROJECT CASE STUDY / 05</div>
       <h1>OfferPilot</h1>
       <p>把算法训练、Java 后端知识学习和复习计划组织成可持续执行的个人训练闭环。</p>
       <div class="hero-actions">
@@ -41,6 +41,8 @@ const stack = ['Next.js 16', 'React 19', 'TypeScript strict', 'Tailwind CSS 4', 
       </div>
     </div>
   </section>
+
+  <CaseOverview project="offerpilot" />
 
   <section class="section">
     <div class="container prose">

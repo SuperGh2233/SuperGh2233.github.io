@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseOverview from '../../components/CaseOverview.astro';
 import { haoCli } from '../../project-catalog';
 
 const title = haoCli?.title ?? 'Hao CLI';
@@ -18,6 +19,8 @@ const repository = 'https://github.com/SuperGh2233/AgentCli';
       </div>
     </div>
   </section>
+
+  <CaseOverview project="hao-cli" />
 
   <section class="section">
     <div class="container prose">

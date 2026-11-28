@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseOverview from '../../components/CaseOverview.astro';
+---
+<BaseLayout title="SoilNet-Fusion 研究案例" description="基于气候时序、遥感与静态特征的土壤有机碳预测和融合实验。">
+  <section class="page-hero">
+    <div class="container">
+      <div class="eyebrow">学术研究</div>
+      <h1>SoilNet-Fusion</h1>
+      <p>用气候时序构建主分支，让遥感和静态数据提供补充信息，预测土壤有机碳含量。</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="https://github.com/SuperGh2233/soilnet-fusion" target="_blank" rel="noreferrer">查看 GitHub 仓库 <span aria-hidden="true">↗</span></a>
+        <a class="button" href="/projects/">返回项目作品</a>
+      </div>
+    </div>
+  </section>
+
+  <CaseOverview project="soilnet-fusion" />
+
+  <section class="section">
+    <div class="container prose">
+      <h2>研究问题</h2>
+      <p>气候时序、遥感影像和静态变量各自反映不同现象。研究关注如何保留气候分支的预测信号，同时让其他模态补充信息。</p>
+
+      <h2>融合实现</h2>
+      <p>融合模块以气候表征为基线，把遥感特征和静态变量的贡献建模为残差。代码还提供 InfoNCE 对齐，将同一采样点的气候与遥感表征作为正样本。</p>
+
+      <h2>实验对比</h2>
+      <p>对比气候单分支、跨模态残差融合以及是否使用对齐损失的配置。比较时使用一致的数据划分和目标处理口径，记录 R²、RMSE 和不同随机种子下的波动。</p>
+    </div>
+  </section>
+</BaseLayout>

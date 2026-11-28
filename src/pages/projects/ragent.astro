@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseOverview from '../../components/CaseOverview.astro';
 import Mermaid from '../../components/Mermaid.astro';
 
 const architecture = `flowchart TD
@@ -30,7 +31,6 @@ const stack = ['Java 17', 'Spring Boot', 'Vue 3', 'Vite', 'MySQL 8', 'Redis 7', 
 >
   <section class="page-hero">
     <div class="container">
-      <div class="eyebrow">PROJECT CASE STUDY / 02</div>
       <h1>RAGent · AI 科研助手</h1>
       <p>将 Agent 对话、论文资料管理和异步文献索引串成一套可运行的科研辅助系统。</p>
       <div class="hero-actions">
@@ -44,6 +44,8 @@ const stack = ['Java 17', 'Spring Boot', 'Vue 3', 'Vite', 'MySQL 8', 'Redis 7', 
       </div>
     </div>
   </section>
+
+  <CaseOverview project="ragent" />
 
   <section class="section">
     <div class="container prose">

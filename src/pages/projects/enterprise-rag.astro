@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseOverview from '../../components/CaseOverview.astro';
 import Mermaid from '../../components/Mermaid.astro';
 
 const architecture = `flowchart TD
@@ -30,7 +31,6 @@ const stack = ['Java 17', 'Spring Boot', 'MySQL', 'MyBatis', 'Redis Bitmap', 'Ka
 >
   <section class="page-hero">
     <div class="container">
-      <div class="eyebrow">ENGINEERING CASE STUDY / 04</div>
       <h1>投标材料智能检索与辅助生成</h1>
       <p>围绕历史投标资料分散、材料定位困难和方案复用效率低的问题，构建可检索、可追溯的企业知识库 RAG 系统。</p>
       <div class="hero-actions">
@@ -43,6 +43,8 @@ const stack = ['Java 17', 'Spring Boot', 'MySQL', 'MyBatis', 'Redis Bitmap', 'Ka
       </div>
     </div>
   </section>
+
+  <CaseOverview project="enterprise-rag" />
 
   <section class="section">
     <div class="container prose">
@@ -89,7 +91,7 @@ const stack = ['Java 17', 'Spring Boot', 'MySQL', 'MyBatis', 'Redis Bitmap', 'Ka
       <h2>数据治理</h2>
       <p>初始资料约 6,000 余份。先通过文件名规则和文件简介筛选，再保留约 2,000 份进入知识库。对 200 份样本进行人工复核，发现 4 份误删，误删比例约 2%；在业务可接受的前提下增加二次兜底筛查，降低高价值材料被遗漏的风险。</p>
 
-      <h2>评估方式与结果</h2>
+      <h2 id="retrieval-evaluation">评估方式与结果</h2>
       <ul>
         <li>以 20 个真实投标项目为基础，整理 50 条业务问题，并由业务人员核对相关文件作为评估依据。</li>
         <li>使用召回率、准确率和 F1 评估检索结果；RRF 融合相较单路召回的 F1 提升约 10%（内部评估口径）。</li>

@@ -2,12 +2,15 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import ProjectCard from '../components/ProjectCard.astro';
+import ProjectVisual from '../components/ProjectVisual.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import { getPublishedPosts } from '../blog';
 import { currentProject, projects } from '../project-catalog';
+import { getProjectShowcase } from '../project-showcases';
 import profile from '../profile.json';
 
 const featuredProjects = projects.filter((project) => project.featured && project !== currentProject);
+const currentShowcase = getProjectShowcase(currentProject?.detailHref);
 const latestPosts = (await getPublishedPosts()).slice(0, 3);
 ---
 <BaseLayout>
@@ -25,6 +28,7 @@ const latestPosts = (await getPublishedPosts()).slice(0, 3);
 
       {currentProject && (
         <aside class="current-project" aria-labelledby="current-project-title">
+          {currentShowcase && <ProjectVisual visual={currentShowcase.visual} />}
           <p class:list={['status', currentProject.inProgress && 'status-blue']}>{currentProject.status}</p>
           <h2 id="current-project-title">{currentProject.title}</h2>
           <p>{currentProject.description}</p>

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseOverview from '../../components/CaseOverview.astro';
 import Mermaid from '../../components/Mermaid.astro';
 
 const architecture = `flowchart TD
@@ -26,7 +27,6 @@ const stack = ['Python 3.10+', 'Linux', 'openEuler 24.03 LTS SP4', 'cgroup v2', 
 >
   <section class="page-hero">
     <div class="container">
-      <div class="eyebrow">PROJECT CASE STUDY / 03</div>
       <h1>SchedX-Agent</h1>
       <p>让 Agent 参与 Linux 资源策略决策，但不越过内核调度器和受控执行边界。</p>
       <div class="hero-actions">
@@ -40,6 +40,8 @@ const stack = ['Python 3.10+', 'Linux', 'openEuler 24.03 LTS SP4', 'cgroup v2', 
       </div>
     </div>
   </section>
+
+  <CaseOverview project="schedx-agent" />
 
   <section class="section">
     <div class="container prose">

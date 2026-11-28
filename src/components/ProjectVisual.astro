@@ -1,0 +1,41 @@
+---
+import type { ProjectVisual as ProjectVisualData } from '../project-showcases';
+
+interface Props {
+  visual: ProjectVisualData;
+  detail?: boolean;
+}
+
+const { visual, detail = false } = Astro.props;
+---
+<figure class:list={[
+  'project-visual',
+  detail && 'project-visual-detail',
+  visual.type === 'flow' && ['project-visual-flow', 'project-tone-' + visual.tone],
+]}>
+  {visual.type === 'image' ? (
+    <>
+      <div class="project-visual-photo">
+        <img src={visual.src} width={visual.width} height={visual.height} alt={visual.alt} loading="lazy" decoding="async" />
+      </div>
+      {detail && (
+        <figcaption class="project-visual-caption">
+          <span>{visual.caption}</span>
+          <a href={visual.src} target="_blank" rel="noreferrer">放大截图 <span aria-hidden="true">↗</span></a>
+        </figcaption>
+      )}
+    </>
+  ) : (
+    <>
+      <figcaption>{visual.label}</figcaption>
+      <ol>
+        {visual.steps.map((step) => (
+          <li>
+            <strong>{step.title}</strong>
+            <span>{step.detail}</span>
+          </li>
+        ))}
+      </ol>
+    </>
+  )}
+</figure>

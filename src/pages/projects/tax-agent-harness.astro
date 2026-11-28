@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseOverview from '../../components/CaseOverview.astro';
 import Mermaid from '../../components/Mermaid.astro';
 
 const architecture = `flowchart TD
@@ -27,7 +28,6 @@ const stack = ['Java 21', 'Spring Boot 3.5', 'React 19', 'TypeScript 5.9', 'SQLi
 >
   <section class="page-hero">
     <div class="container">
-      <div class="eyebrow">PROJECT CASE STUDY / 01</div>
       <h1>Tax Agent Harness</h1>
       <p>让 Agent 不只会调用工具，还能在明确授权、业务规则和可验证结果的约束下完成任务。</p>
       <div class="hero-actions">
@@ -41,6 +41,8 @@ const stack = ['Java 21', 'Spring Boot 3.5', 'React 19', 'TypeScript 5.9', 'SQLi
       </div>
     </div>
   </section>
+
+  <CaseOverview project="tax-agent-harness" />
 
   <section class="section">
     <div class="container prose">
@@ -87,7 +89,7 @@ const stack = ['Java 21', 'Spring Boot 3.5', 'React 19', 'TypeScript 5.9', 'SQLi
 
   <section class="section">
     <div class="container prose">
-      <h2>一次受控写入如何完成</h2>
+      <h2 id="verified-write">一次受控写入如何完成</h2>
       <ol>
         <li>用户创建任务，描述需要处理的财税事项。</li>
         <li>Agent 查询当前企业范围内的发票、流水和规则；信息不足时先向用户追问。</li>

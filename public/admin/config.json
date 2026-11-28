@@ -158,6 +158,10 @@
                     {
                       "label": "StudyBloom",
                       "value": "/projects/studybloom/"
+                    },
+                    {
+                      "label": "SoilNet-Fusion",
+                      "value": "/projects/soilnet-fusion/"
                     }
                   ]
                 },

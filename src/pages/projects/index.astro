@@ -1,18 +1,22 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-import { projects } from '../../project-catalog';
+import { currentProject, projects } from '../../project-catalog';
+
+const leadProject = currentProject ?? projects[0];
+const otherProjects = projects.filter((project) => project !== leadProject);
 ---
 <BaseLayout title="项目作品" description="郭昊的 AI Agent、RAG、企业应用与学术研究项目作品集。">
-  <section class="page-hero">
+  <section class="page-hero project-gallery-hero">
     <div class="container">
       <h1>项目作品</h1>
-      <p>Agent Runtime、企业 RAG 和其他工程与研究项目。案例页记录业务场景、技术取舍和验证过程。</p>
+      <p>从 Java Agent Runtime 到企业混合检索。打开案例查看运行过程、个人贡献和验证材料。</p>
     </div>
   </section>
   <section class="section">
     <div class="container project-grid">
-      {projects.map((project) => <ProjectCard {...project} headingLevel={2} />)}
+      {leadProject && <ProjectCard {...leadProject} headingLevel={2} lead />}
+      {otherProjects.map((project) => <ProjectCard {...project} headingLevel={2} />)}
     </div>
   </section>
 </BaseLayout>
