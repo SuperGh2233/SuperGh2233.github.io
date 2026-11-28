@@ -1,5 +1,6 @@
 ---
 import ProjectVisual from './ProjectVisual.astro';
+import { getPublishedPosts } from '../blog';
 import { getProjectShowcase } from '../project-showcases';
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 
 const { project } = Astro.props;
 const showcase = getProjectShowcase('/projects/' + project + '/');
+const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.relatedProject === project);
 ---
 {showcase && (
   <section class="case-overview-section" aria-labelledby="case-overview-heading">
@@ -23,9 +25,9 @@ const showcase = getProjectShowcase('/projects/' + project + '/');
               </div>
             ))}
           </dl>
-          {showcase.links && (
+          {(showcase.links?.length || relatedPosts.length) > 0 && (
             <div class="case-overview-links">
-              {showcase.links.map(({ label, href }) => {
+              {showcase.links?.map(({ label, href }) => {
                 const external = href.startsWith('https://');
                 return (
                   <a class="text-link" href={href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
@@ -33,6 +35,11 @@ const showcase = getProjectShowcase('/projects/' + project + '/');
                   </a>
                 );
               })}
+              {relatedPosts.map((post) => (
+                <a class="text-link case-article-link" href={`/blog/${post.id}/`}>
+                  {post.data.title} <span aria-hidden="true">→</span>
+                </a>
+              ))}
             </div>
           )}
         </div>
@@ -41,3 +48,7 @@ const showcase = getProjectShowcase('/projects/' + project + '/');
     </div>
   </section>
 )}
+
+<style>
+  .case-article-link { white-space: normal; display: inline; }
+</style>

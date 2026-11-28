@@ -255,6 +255,13 @@
           }
         },
         {
+          "name": "relatedProject",
+          "label": "关联项目",
+          "widget": "string",
+          "required": false,
+          "hint": "填写案例页路径的最后一段，例如 tax-agent-harness。留空时不关联项目。"
+        },
+        {
           "name": "draft",
           "label": "草稿",
           "widget": "boolean",

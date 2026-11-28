@@ -3,6 +3,7 @@ title: "Agent 写入超时后，怎样判断该不该重试？"
 description: "以财税 Agent Harness 的发票备注修改为例，拆解一次性授权、幂等台账、事务内回读和结果未知时的恢复流程。"
 pubDate: 2026-11-28
 tags: ["Agent Harness", "可靠执行"]
+relatedProject: tax-agent-harness
 draft: false
 ---
 
@@ -35,5 +36,3 @@ draft: false
 选择三个容易复现的故障场景。先让用户只批准备注，再尝试修改用途，确认授权准确约束了字段。接着用同一操作编号模拟重复请求，检查是否重复生效。最后在保存后、响应返回前模拟中断，确认系统能沿原编号查询操作记录，而不会把一次超时当作一次新的修改。
 
 这组验证关注的是状态是否能从程序记录里得到证实。用户看到“已保存”时，系统应当能指出哪次操作完成了修改、实际保存了什么。
-
-[查看项目案例](/projects/tax-agent-harness/) · [查看源码和复现说明](https://github.com/SuperGh2233/tax-agent-harness)
