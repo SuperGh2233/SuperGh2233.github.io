@@ -35,7 +35,7 @@
     },
     {
       "title": "Tax Agent Harness",
-      "description": "让财税 Agent 在用户确认后执行受控写入，通过一次性授权、幂等台账和数据库回读核验结果。",
+      "description": "主要负责财税 Agent 核心功能开发，包括工具调用、任务上下文管理和发票受控写入。",
       "status": "比赛演示项目",
       "tags": [
         "Java 21",

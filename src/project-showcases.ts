@@ -78,8 +78,8 @@ const showcases: Record<string, ProjectShowcase> = {
     },
     proof: '审核确认后写入，实际保存值经过数据库回读核验。',
     takeaways: [
-      { title: '个人贡献', detail: '搭建 Spring Boot、独立 SQLite 演示库和前端工作台，打通原型演示并交接。' },
-      { title: '团队交付', detail: '在合成发票场景中加入一次性授权、按操作编号幂等写入和事务内回读。' },
+      { title: '个人贡献', detail: '主要负责核心功能开发，包括 Agent 工具调用、任务上下文管理和发票受控写入。' },
+      { title: '搭档分工', detail: '主要负责功能测试和参赛作品的演示录制。' },
     ],
     links: [
       { label: '查看写入过程', href: '#verified-write' },
