@@ -34,6 +34,19 @@
       "featured": true
     },
     {
+      "title": "Paper Ingest · 论文入库工作台",
+      "description": "将 PDF 和论文网页转成结构化记录，按 DOI 新增或更新论文库，并跟踪待复核字段。",
+      "status": "企业工程实践",
+      "tags": [
+        "Python",
+        "FastAPI",
+        "LangChain",
+        "PostgreSQL"
+      ],
+      "detailHref": "/projects/paper-ingest/",
+      "featured": true
+    },
+    {
       "title": "Tax Agent Harness",
       "description": "主要负责财税 Agent 核心功能开发，包括工具调用、任务上下文管理和发票受控写入。",
       "status": "比赛演示项目",

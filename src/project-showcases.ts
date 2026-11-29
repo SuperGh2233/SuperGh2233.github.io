@@ -68,6 +68,22 @@ const showcases: Record<string, ProjectShowcase> = {
     ],
     links: [{ label: '查看评估口径', href: '#retrieval-evaluation' }],
   },
+  '/projects/paper-ingest/': {
+    visual: {
+      type: 'image',
+      src: '/project-media/paper-ingest-workbench.jpg',
+      width: 1280,
+      height: 880,
+      alt: '论文入库工作台，左侧可选择 PDF、论文网页链接与解析方式，右侧显示处理日志',
+      caption: '项目原版工作台的本地截图，已裁去内部页眉。画面是提交前的状态。',
+      fit: 'contain',
+    },
+    proof: '按 DOI 判断新增或更新，证据不足的字段留给人工复核。',
+    takeaways: [
+      { title: '输入与输出', detail: '接收 PDF 或论文网页，提取元数据和原文证据，生成可复核的论文记录。' },
+      { title: '工程重点', detail: '处理模型结构化输出异常，并在重复入库时保护已有的可信字段。' },
+    ],
+  },
   '/projects/tax-agent-harness/': {
     visual: {
       type: 'demo',

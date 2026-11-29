@@ -140,6 +140,10 @@
                       "value": "/projects/enterprise-rag/"
                     },
                     {
+                      "label": "Paper Ingest",
+                      "value": "/projects/paper-ingest/"
+                    },
+                    {
                       "label": "Tax Agent Harness",
                       "value": "/projects/tax-agent-harness/"
                     },

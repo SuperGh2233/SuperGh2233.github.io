@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseOverview from '../../components/CaseOverview.astro';
+import Mermaid from '../../components/Mermaid.astro';
+
+const flow = `flowchart TD
+  INPUT[PDF 或论文网页] --> PARSE[解析正文]
+  PARSE --> EXTRACT[提取元数据与原文证据]
+  EXTRACT --> CHECK[校验 DOI]
+  CHECK -->|DOI 有效| UPSERT[按 DOI 新增或更新论文记录]
+  CHECK -->|缺失或冲突| REVIEW[报告失败原因]
+`;
+
+const stack = ['Python 3.11', 'FastAPI', 'LangChain LCEL', 'Pydantic', 'PostgreSQL', 'SSE', 'PyMuPDF', 'MinerU', 'Synology Drive'];
+---
+
+<BaseLayout
+  title="Paper Ingest 论文入库工作台"
+  description="企业论文入库工程案例，涵盖 PDF 与网页解析、结构化提取、DOI 校验、重复入库保护和人工复核。"
+>
+  <section class="page-hero">
+    <div class="container">
+      <h1>Paper Ingest · 论文入库工作台</h1>
+      <p>将论文 PDF 和网页转成可检索、可复核的入库记录，减少人工录入和重复整理。</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="#ingest-flow">查看入库流程 <span aria-hidden="true">↓</span></a>
+        <a class="button" href="/projects/">返回项目作品</a>
+      </div>
+      <div class="hero-meta">
+        <span><strong>项目类型</strong> 企业工程实践（脱敏）</span>
+        <span><strong>核心方向</strong> 文档处理 / 结构化提取 / 数据入库</span>
+      </div>
+    </div>
+  </section>
+
+  <CaseOverview project="paper-ingest" />
+
+  <section class="section">
+    <div class="container prose">
+      <h2>业务问题</h2>
+      <p>论文来源包括 PDF 和网页，标题、期刊、DOI 与技术服务证据往往散落在不同位置。工作台把解析、字段提取、复核和入库放在同一条链路中，让运营人员可以核对结果并定位失败步骤。</p>
+
+      <h2>我的贡献</h2>
+      <p>我参与开发和维护论文入库链路，重点处理模型输出格式不稳定和批量入库排查。针对模型返回 Markdown 代码围栏或多余字段的问题，我用 JSON 模式约束输出，再通过字段校验和回归样例验证修复。</p>
+
+      <h2 id="ingest-flow">论文怎样进入数据库</h2>
+      <p>服务从 PDF 或网页提取正文和元数据，规范化 DOI 后查询已有记录。有效 DOI 命中旧记录时更新，首次出现时新增。系统可以为解析失败、元数据缺失和证据不足留下复核原因。</p>
+    </div>
+    <div class="container">
+      <Mermaid label="论文解析、复核与入库流程" chart={flow} />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container prose">
+      <h2>关键设计</h2>
+      <ul>
+        <li>按 PDF 类型选择解析器。自动模式优先尝试已配置的 MinerU，解析失败时回退 PyMuPDF，扫描件可使用 OCR 兜底。</li>
+        <li>区分文本里的机构署名与实际服务证据，证据不足时保留复核说明。</li>
+        <li>按 DOI 合并重复记录。某个提取步骤失败时，更新流程保留对应的已有可信字段。</li>
+        <li>通过 SSE 展示处理步骤和结果。启用 NAS 后，可归档原始 PDF 并在记录中保存链接。</li>
+      </ul>
+
+      <h2>技术栈</h2>
+      <div class="tag-list">
+        {stack.map((item) => <span class="tag">{item}</span>)}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
