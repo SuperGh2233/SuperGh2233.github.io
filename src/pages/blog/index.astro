@@ -1,26 +1,24 @@
 ---
-import ArticleCard from '../../components/ArticleCard.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getPublishedPosts } from '../../lib/blog';
+import PostArchive from '../../components/PostArchive.astro';
+import TagCloud from '../../components/TagCloud.astro';
+import { collectTags, getPublishedPosts } from '../../lib/blog';
 
 const posts = await getPublishedPosts();
+const tags = collectTags(posts);
 ---
 <BaseLayout title="技术文章" description="关于 Agent 执行、RAG 检索与 Java 后端的项目复盘和技术笔记。">
   <section class="page-hero">
     <div class="container">
       <h1>技术文章</h1>
       <p>我在做 Agent、RAG 和 Java 后端项目时遇到的问题、做出的技术取舍，以及验证过程。</p>
+      <p class="page-hero-links"><a class="text-link" href="/rss.xml">RSS 订阅 <span aria-hidden="true">↗</span></a></p>
     </div>
   </section>
   <section class="section">
-    <div class="container">
-      {posts.length > 0 ? (
-        <div class="article-list">
-          {posts.map((post) => <ArticleCard post={post} headingLevel={2} />)}
-        </div>
-      ) : (
-        <p>暂未发布文章。</p>
-      )}
+    <div class="container blog-index">
+      <TagCloud tags={tags} />
+      <PostArchive posts={posts} />
     </div>
   </section>
 </BaseLayout>

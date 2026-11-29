@@ -1,0 +1,20 @@
+---
+import { tagHref } from '../lib/blog';
+
+interface Props {
+  tags: [string, number][];
+  current?: string;
+}
+
+const { tags, current } = Astro.props;
+---
+{tags.length > 0 && (
+  <nav class="tag-cloud" aria-label="文章标签">
+    <a class="tag" href="/blog/" aria-current={current === undefined ? 'page' : undefined}>全部</a>
+    {tags.map(([tag, count]) => (
+      <a class="tag" href={tagHref(tag)} aria-current={tag === current ? 'page' : undefined}>
+        {tag}<span aria-label={`${count} 篇`}> {count}</span>
+      </a>
+    ))}
+  </nav>
+)}

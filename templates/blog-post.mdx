@@ -1,0 +1,38 @@
+---
+title: "文章标题"
+description: "用一句话概括这篇文章解决的问题或核心结论。"
+pubDate: 2026-11-25
+tags: ["Agent", "工程实践"]
+# relatedProject: tax-agent-harness   # 可选，填 src/content/projects/ 下的文件名
+draft: true
+---
+import Mermaid from '../../components/Mermaid.astro';
+
+{/*
+  使用方法：复制到 src/content/blog/<英文短链接>.mdx，文件名就是文章 URL。
+  draft: true 时文章只在本地 npm run dev 中可见，改为 false 后才会发布。
+  页面标题已经是一级标题，正文从 ## 开始；二、三级标题会自动生成目录。
+*/}
+
+## 问题背景
+
+描述遇到的真实问题、使用场景与约束。
+
+## 方案与实现
+
+解释方案选择、关键代码和设计取舍。
+
+```java
+// 代码块会自动高亮
+```
+
+## 流程图
+
+<Mermaid label="示例流程" chart={`flowchart TD
+  A[问题输入] --> B[检索与分析]
+  B --> C[执行与验证]
+  C --> D[结果输出]`} />
+
+## 总结
+
+记录结论、局限与后续改进方向。

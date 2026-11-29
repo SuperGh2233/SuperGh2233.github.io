@@ -14,10 +14,14 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
 const { project } = Astro.props;
 const { Content } = await render(project);
-const { title, heading, description, summary, seoDescription, repo, site, meta } = project.data;
+const { title, heading, description, summary, seoDescription, repo, site, meta, visual } = project.data;
 const pageHeading = heading ?? title;
 ---
-<BaseLayout title={pageHeading + ' 项目案例'} description={seoDescription ?? description}>
+<BaseLayout
+  title={pageHeading + ' 项目案例'}
+  description={seoDescription ?? description}
+  image={visual?.type === 'image' ? visual.src : undefined}
+>
   <section class="page-hero">
     <div class="container">
       <h1>{pageHeading}</h1>

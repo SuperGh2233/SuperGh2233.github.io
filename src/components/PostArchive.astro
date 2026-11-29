@@ -1,0 +1,23 @@
+---
+import ArticleCard from './ArticleCard.astro';
+import type { Post } from '../lib/blog';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+const years = Map.groupBy(posts, (post) => post.data.pubDate.getUTCFullYear());
+---
+{posts.length > 0 ? (
+  [...years].map(([year, yearPosts]) => (
+    <section class="archive-year" aria-labelledby={`year-${year}`}>
+      <h2 id={`year-${year}`} class="archive-year-title">{year}<span>{yearPosts.length} 篇</span></h2>
+      <div class="article-list">
+        {yearPosts.map((post) => <ArticleCard post={post} headingLevel={3} />)}
+      </div>
+    </section>
+  ))
+) : (
+  <p class="empty-state">暂未发布文章。</p>
+)}

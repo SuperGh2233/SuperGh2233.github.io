@@ -1,21 +1,18 @@
 ---
-import type { CollectionEntry } from 'astro:content';
-import { formatPostDate } from '../lib/blog';
+import PostMeta from './PostMeta.astro';
+import { postHref, type Post } from '../lib/blog';
 
 interface Props {
-  post: CollectionEntry<'blog'>;
+  post: Post;
   headingLevel?: 2 | 3;
 }
 
 const { post, headingLevel = 3 } = Astro.props;
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
-const { title, description, pubDate, tags } = post.data;
+const { title, description } = post.data;
 ---
 <article class="article-card">
-  <div class="article-meta">
-    <time datetime={pubDate.toISOString().slice(0, 10)}>{formatPostDate(pubDate)}</time>
-    {tags.map((tag) => <span class="tag">{tag}</span>)}
-  </div>
-  <Heading><a href={'/blog/' + post.id + '/'}>{title}</a></Heading>
+  <PostMeta post={post} />
+  <Heading><a href={postHref(post)}>{title}</a></Heading>
   <p>{description}</p>
 </article>

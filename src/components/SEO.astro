@@ -1,27 +1,70 @@
 ---
 import profile from '../profile.json';
 
+export interface ArticleMeta {
+  publishedTime: Date;
+  modifiedTime?: Date;
+  tags: string[];
+}
+
 interface Props {
   title?: string;
   description?: string;
-  canonical?: string;
+  /** 站内路径或绝对地址，缺省使用站点默认分享图 */
+  image?: string;
+  article?: ArticleMeta;
 }
-const {
-  title,
-  description = profile.summary,
-  canonical = new URL(Astro.url.pathname, Astro.site).toString(),
-} = Astro.props;
+
+const { title, description = profile.summary, image = '/og-default.png', article } = Astro.props;
+const site = Astro.site!;
+const canonical = new URL(Astro.url.pathname, site).toString();
+const imageUrl = new URL(image, site).toString();
+const siteName = profile.name + '的博客';
 const pageTitle = title ? title + ' | ' + profile.name : profile.name + ' | ' + profile.headline;
+
+const jsonLd = article
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: title,
+      description,
+      image: imageUrl,
+      url: canonical,
+      datePublished: article.publishedTime.toISOString(),
+      dateModified: (article.modifiedTime ?? article.publishedTime).toISOString(),
+      keywords: article.tags.join(', '),
+      inLanguage: 'zh-CN',
+      author: { '@type': 'Person', name: profile.name, url: new URL('/about/', site).toString() },
+    }
+  : {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: siteName,
+      url: site.toString(),
+      author: { '@type': 'Person', name: profile.name, sameAs: [profile.githubUrl] },
+    };
 ---
 <title>{pageTitle}</title>
 <meta name="description" content={description} />
+<meta name="author" content={profile.name} />
 <link rel="canonical" href={canonical} />
-<meta property="og:type" content="website" />
+<link rel="alternate" type="application/rss+xml" title={siteName} href="/rss.xml" />
+<meta property="og:type" content={article ? 'article' : 'website'} />
 <meta property="og:locale" content="zh_CN" />
-<meta property="og:site_name" content={profile.name + '的技术主页'} />
+<meta property="og:site_name" content={siteName} />
 <meta property="og:title" content={pageTitle} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
-<meta name="twitter:card" content="summary" />
+<meta property="og:image" content={imageUrl} />
+{article && (
+  <>
+    <meta property="article:published_time" content={article.publishedTime.toISOString()} />
+    {article.modifiedTime && <meta property="article:modified_time" content={article.modifiedTime.toISOString()} />}
+    {article.tags.map((tag) => <meta property="article:tag" content={tag} />)}
+  </>
+)}
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={pageTitle} />
 <meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
