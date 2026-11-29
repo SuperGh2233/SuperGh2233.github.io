@@ -108,11 +108,11 @@ const showcases: Record<string, ProjectShowcase> = {
   '/projects/schedx-agent/': {
     visual: {
       type: 'image',
-      src: '/project-media/schedx-demo.jpg',
-      width: 1180,
-      height: 642,
-      alt: 'SchedX-Agent 决赛演示的终端输出，包含对照结果、严格安全校验和环境恢复摘要',
-      caption: '决赛录屏中的终端输出。画面记录单次演示的策略判断、回滚与清理结果。',
+      src: '/project-media/schedx-cover.jpg',
+      width: 1320,
+      height: 660,
+      alt: 'SchedX-Agent 封面插图，四核芯片两侧是青蓝色调度路径，底部的琥珀色回路象征策略回滚',
+      caption: '封面插图。青蓝色走线表示资源调度，琥珀色回路表示策略回滚。',
     },
     proof: '在 openEuler 演示真实资源调整、Canary 校验与回滚。',
     takeaways: [
