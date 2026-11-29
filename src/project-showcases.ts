@@ -88,15 +88,13 @@ const showcases: Record<string, ProjectShowcase> = {
   },
   '/projects/ragent/': {
     visual: {
-      type: 'flow',
-      tone: 'violet',
-      label: '文献问答与入库',
-      steps: [
-        { title: '上传文献', detail: 'Kafka 解耦后台入库任务' },
-        { title: '混合检索', detail: 'ES 关键词与向量召回' },
-        { title: 'ReAct 工具调用', detail: '将检索结果反馈给 Agent' },
-        { title: 'SSE 流式反馈', detail: '展示工具调用和观察结果' },
-      ],
+      type: 'image',
+      src: '/project-media/ragent-chat.jpg',
+      width: 1280,
+      height: 720,
+      alt: 'RAGent 智能对话工作台，左侧为文献上传、知识库和历史记录，输入框中填入了一条文献检索问题',
+      caption: 'RAGent 本地演示截图，展示智能对话工作台和发送前的文献检索问题。',
+      fit: 'contain',
     },
     proof: 'SSE 把工具调用和检索结果实时送到科研问答界面。',
     takeaways: [
