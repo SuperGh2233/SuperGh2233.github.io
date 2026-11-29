@@ -28,6 +28,7 @@ const { title, description, image, article } = Astro.props;
           theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
         document.documentElement.dataset.theme = theme;
+        document.documentElement.classList.add('js');
       })();
     </script>
     <SEO title={title} description={description} image={image} article={article} />
@@ -40,5 +41,6 @@ const { title, description, image, article } = Astro.props;
       <slot />
     </main>
     <Footer />
+    <script>import '../scripts/fx.ts';</script>
   </body>
 </html>
