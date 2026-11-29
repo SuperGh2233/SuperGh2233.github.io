@@ -58,20 +58,6 @@ if (finePointer) {
   }, { passive: true });
 
   if (!reduce) {
-    document.querySelectorAll<HTMLElement>('.current-project').forEach((el) => {
-      el.addEventListener('pointermove', (event) => {
-        const r = el.getBoundingClientRect();
-        const x = (event.clientX - r.left) / r.width - 0.5;
-        const y = (event.clientY - r.top) / r.height - 0.5;
-        el.style.setProperty('--ry', `${(x * 6).toFixed(2)}deg`);
-        el.style.setProperty('--rx', `${(-y * 6).toFixed(2)}deg`);
-      });
-      el.addEventListener('pointerleave', () => {
-        el.style.setProperty('--rx', '0deg');
-        el.style.setProperty('--ry', '0deg');
-      });
-    });
-
     // 首页 hero 背景光斑跟随鼠标
     const hero = document.querySelector<HTMLElement>('.hero');
     hero?.addEventListener('pointermove', (event) => {
