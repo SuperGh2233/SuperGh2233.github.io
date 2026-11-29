@@ -99,7 +99,8 @@
         "SQLite"
       ],
       "detailHref": "/projects/offerpilot/",
-      "href": "https://github.com/SuperGh2233/OfferPilot"
+      "href": "https://github.com/SuperGh2233/OfferPilot",
+      "featured": true
     },
     {
       "title": "StudyBloom",
@@ -112,7 +113,8 @@
         "PWA"
       ],
       "detailHref": "/projects/studybloom/",
-      "href": "https://github.com/SuperGh2233/StudyBloom"
+      "href": "https://github.com/SuperGh2233/StudyBloom",
+      "featured": true
     }
   ]
 }
