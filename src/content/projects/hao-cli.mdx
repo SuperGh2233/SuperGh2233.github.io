@@ -1,0 +1,64 @@
+---
+title: Hao CLI
+description: 用 Java 构建的终端编程助手和可嵌入 Agent Runtime，支持 ReAct、任务规划、MCP 与分层上下文压缩。
+status: 持续开发中
+order: 1
+spotlight: true
+inProgress: true
+tags:
+  - Java 17+
+  - Agent Runtime
+  - MCP
+  - Terminal-Bench
+highlights:
+  - 可嵌入的 Java Runtime
+  - 按任务加载上下文与分层压缩
+  - Terminal-Bench 实验与消融验证
+repo: https://github.com/SuperGh2233/AgentCli
+meta:
+  - label: 项目类型
+    value: 个人项目
+  - label: 状态
+    value: 持续开发中
+visual:
+  type: image
+  src: /project-media/haocli-terminal.jpg
+  width: 1028
+  height: 832
+  alt: Hao CLI v16.1.0 终端启动界面和 /context 命令输出，显示系统提示、工具定义和会话的 Token 用量
+  caption: Hao CLI v16.1.0 的真实终端输出，展示启动界面与 /context 用量明细。
+proof: 交互式 CLI、Plan 任务和 SDK 复用同一执行内核。
+takeaways:
+  - title: 个人贡献
+    detail: 独立开发并维护 Java 运行时，将规划、上下文扩展和终端交互拆出内核。
+  - title: 怎么验证
+    detail: SDK 示例用假模型完成多步工具调用，并检查预算、事件和取消。Terminal-Bench 正式成绩仍在验证。
+links:
+  - label: 查看 SDK 测试示例
+    href: https://github.com/SuperGh2233/AgentCli/blob/main/src/test/java/com/haocli/sdk/example/HaoRuntimeExampleTest.java
+  - label: 查看评测台账
+    href: https://github.com/SuperGh2233/AgentCli/blob/main/docs/evals/terminal-bench-ledger.md
+---
+
+## 我在解决什么问题
+
+我在独立开发和维护 Hao CLI，目标是让 Java 应用能直接嵌入 Agent Runtime，也让终端助手具备检查工作区、修改代码和执行验证的完整流程。通过统一的运行时，我可以测试上下文管理、权限和工具调度对任务结果的影响。
+
+## 同一个执行内核如何复用
+
+`AgentLoop` 负责请求模型、执行工具、写回对话，并管理取消、预算与事件。ReAct、计划执行的任务节点、多 Agent 协作中的子任务和进程内 SDK 复用这个内核。压缩、技能加载和诊断注入通过 `TurnHook` 接入，可以分别开启或关闭。
+
+## 上下文如何控制
+
+项目规则通过 `HAO.md` 按工作范围加载。超大的工具结果先落盘，会话保留预览和取回线索。上下文压力升高时，再根据预算对旧工具结果进行裁剪、折叠和摘要。这样可以把压缩策略拆开观察，也能保留后续核对所需的信息。
+
+## 工具权限如何检查
+
+工具注册入口负责暴露工具定义和检查调用。工具进入执行环节时，运行时执行策略和参数检查，并记录拒绝原因。无界面模式默认只读，有明确需求时可以为指定命令配置白名单。
+
+## 当前能验证什么
+
+- 交互式终端支持 ReAct、Plan-and-Execute、Multi-Agent 和 MCP，进程内接入可以使用最小 `HaoRuntime` SDK。
+- 评测已接入 Harbor 和 Terminal-Bench，支持按压缩阶段关闭机制并做消融对比。正式对外成绩仍在验证中。
+
+[运行时架构](https://github.com/SuperGh2233/AgentCli/blob/main/docs/architecture/HAO-RUNTIME-ARCHITECTURE.md) · [上下文工程](https://github.com/SuperGh2233/AgentCli/blob/main/docs/architecture/CONTEXT-ENGINEERING.md) · [评测台账](https://github.com/SuperGh2233/AgentCli/blob/main/docs/evals/terminal-bench-ledger.md)

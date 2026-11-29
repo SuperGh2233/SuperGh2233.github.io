@@ -1,0 +1,45 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseOverview from '../../components/CaseOverview.astro';
+import { getProjects } from '../../lib/projects';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+const { title, heading, description, summary, seoDescription, repo, site, meta } = project.data;
+const pageHeading = heading ?? title;
+---
+<BaseLayout title={pageHeading + ' 项目案例'} description={seoDescription ?? description}>
+  <section class="page-hero">
+    <div class="container">
+      <h1>{pageHeading}</h1>
+      <p>{summary ?? description}</p>
+      <div class="hero-actions">
+        {repo && <a class="button button-primary" href={repo} target="_blank" rel="noreferrer">查看 GitHub 仓库 <span aria-hidden="true">↗</span></a>}
+        {site && <a class="button" href={site} target="_blank" rel="noreferrer">访问线上站点 <span aria-hidden="true">↗</span></a>}
+        <a class:list={['button', !repo && !site && 'button-primary']} href="/projects/">返回项目作品</a>
+      </div>
+      {meta.length > 0 && (
+        <div class="hero-meta">
+          {meta.map(({ label, value }) => <span><strong>{label}</strong> {value}</span>)}
+        </div>
+      )}
+    </div>
+  </section>
+
+  <CaseOverview project={project} />
+
+  <section class="section">
+    <div class="container prose case-body">
+      <Content />
+    </div>
+  </section>
+</BaseLayout>

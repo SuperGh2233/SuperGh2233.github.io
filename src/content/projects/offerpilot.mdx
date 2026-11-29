@@ -1,0 +1,117 @@
+---
+title: OfferPilot
+description: 面向求职准备的个人训练系统，整合算法练习、Java 知识点、每日计划、间隔复习与模拟面试。
+summary: 把算法训练、Java 后端知识学习和复习计划组织成可持续执行的个人训练闭环。
+seoDescription: OfferPilot 个人秋招训练系统：算法与 Java 八股训练、知识图谱、每日 Planner、间隔复习和可选 AI 语义复核。
+status: 个人产品
+order: 7
+featured: true
+tags:
+  - Next.js 16
+  - TypeScript
+  - Supabase
+  - SQLite
+repo: https://github.com/SuperGh2233/OfferPilot
+site: https://offerpilot-dun.vercel.app/login
+meta:
+  - label: 项目类型
+    value: 个人学习产品
+  - label: 核心方向
+    value: Planner / 知识图谱 / AI 复核
+  - label: 形态
+    value: Web App
+stack:
+  - Next.js 16
+  - React 19
+  - TypeScript strict
+  - Tailwind CSS 4
+  - Supabase Auth
+  - PostgreSQL + RLS
+  - SQLite（本地 Demo）
+  - OpenAI-compatible API
+  - Vitest
+  - Vercel
+features:
+  - title: 每日 Planner
+    detail: 结合新学任务、历史欠账、到期复习和每日额度安排学习顺序，完成任务后可继续当前训练队列。
+  - title: 知识图谱
+    detail: 由 7 个领域、165 个 Topic 和 904 道八股题派生层级结构，并用 prerequisite DAG 管理新知识解锁。
+  - title: 主动回忆与复习
+    detail: 记录 Learn / Recall Attempt、掌握度和复习状态，支持相邻两次 Recall 的遗漏与补齐对比。
+  - title: AI 学习辅助
+    detail: 可选 AI 语义复核、代码复盘和模拟面试追问；AI 不可用时保留确定性评分与本地训练流程。
+visual:
+  type: image
+  src: /project-media/offerpilot-live-login.jpg
+  width: 720
+  height: 480
+  alt: OfferPilot 线上训练系统登录页，展示邮箱登录和注册入口
+  caption: OfferPilot 线上登录页实拍，2026-11-28。
+  fit: contain
+proof: 每日计划、主动回忆和间隔复习构成一个训练循环。
+takeaways:
+  - title: 产品重点
+    detail: 在一个队列中协调新学、历史欠账和到期复习，完成一题可以直接进入下一题。
+  - title: 怎么体验
+    detail: 线上站点提供登录和注册入口，源码提供独立 SQLite Demo 和本地回归入口。
+links:
+  - label: 查看本地演示说明
+    href: https://github.com/SuperGh2233/OfferPilot#readme
+---
+import Mermaid from '../../components/Mermaid.astro';
+import FeatureGrid from '../../components/FeatureGrid.astro';
+import TagList from '../../components/TagList.astro';
+
+## 产品目标
+
+OfferPilot 面向求职准备中的长期学习任务，围绕 LeetCode Hot 100 算法训练，以及 Java 后端八股学习与主动回忆建立每日训练闭环。它不只是一个题目列表，而是需要根据学习进度、掌握程度、到期复习和前置知识，持续安排下一步任务。
+
+第一训练周期设为 42 天，但周期结束不会清空学习记录；已到期的算法与八股仍会继续进入复习任务，避免把训练计划变成一次性打卡活动。
+
+## 核心模块
+
+<FeatureGrid items={frontmatter.features} />
+
+## 系统架构
+
+训练规则和知识目录由应用层统一管理，存储适配层区分本地 SQLite Demo 与 Supabase 生产数据；可选 AI 服务只增强解释和语义复核，不替代训练状态的确定性计算。
+
+<Mermaid label="OfferPilot 产品与数据架构" chart={`flowchart TD
+  USER[学习者] --> APP[Next.js App Router]
+  APP --> AUTH[Supabase Auth]
+  APP --> DOMAIN[训练与学习模块]
+  DOMAIN --> ALG[算法训练]
+  DOMAIN --> KNOW[八股学习 / Recall]
+  DOMAIN --> PLAN[每日 Planner]
+  KNOW --> GRAPH[知识图谱 / prerequisite DAG]
+  GRAPH --> PLAN
+  DOMAIN --> AI[可选 AI 语义复核 / 代码复盘]
+  DOMAIN --> STORE[存储适配层]
+  STORE --> SQLITE[(本地 SQLite Demo)]
+  STORE --> SUPA[(Supabase PostgreSQL + RLS)]
+`} />
+
+## 关键工程设计
+
+- **知识目录单一事实源**：由稳定的题目 ID、Topic 和来源顺序派生领域与知识图谱，避免维护多份容易漂移的题目数据。
+- **前置知识 DAG**：只有前置 Topic 达到设定掌握门槛后，后继新学题才会进入可学队列；到期 Review 不受前置门控影响。
+- **学习状态与 AI 解耦**：确定性关键词覆盖分独立保存；AI 语义复核用于补充解释，AI 不可用时退化到确定性分。
+- **增量状态更新**：训练操作返回本次 Attempt、Mastery 和任务状态的增量结果，浏览器合并本次变化，减少每次训练后重拉全量历史。
+- **双存储运行模式**：本地 Demo 使用服务器端 SQLite 单文件持久化；生产数据使用 Supabase Auth、PostgreSQL 和 RLS。
+- **数据库事务保护**：关键训练状态与学习进度由服务端和数据库约束共同维护，避免仅靠前端隐藏按钮作为权限边界。
+
+## 技术栈
+
+<TagList items={frontmatter.stack} />
+
+## 当前状态与上线边界
+
+项目已有 Vercel 线上站点和本地 SQLite Demo。仓库 README 同时记录了尚待完成的验收事项：部分较新的 AI 训练功能仍需真实账号回归，计划暂停相关 Supabase Migration 也必须先在测试环境备份、dry-run 和验证后再应用。因此，线上站点已发布不等于 README 中列出的所有最新功能都已完成生产验收。
+
+AI API Key 只在服务器端使用，Supabase Service Role Key 不得暴露到浏览器；真实成绩不可篡改、完整生产认证与所有新迁移的部署验收不在当前已验证范围内。
+
+## 源码与文档
+
+- [README 与当前状态](https://github.com/SuperGh2233/OfferPilot/blob/main/README.md)
+- [开发计划与阶段记录](https://github.com/SuperGh2233/OfferPilot/blob/main/PLAN.md)
+- [Supabase 数据库迁移](https://github.com/SuperGh2233/OfferPilot/tree/main/supabase/migrations)

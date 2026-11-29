@@ -73,134 +73,362 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "projects",
+      "label": "项目案例",
+      "label_singular": "项目",
+      "folder": "src/content/projects",
+      "create": true,
+      "extension": "mdx",
+      "format": "yaml-frontmatter",
+      "slug": "{{slug}}",
+      "preview_path": "projects/{{slug}}/",
+      "sortable_fields": [
+        "order",
+        "title"
+      ],
+      "summary": "{{order}} · {{title}}",
+      "fields": [
+        {
+          "name": "title",
+          "label": "项目名称",
+          "widget": "string",
+          "hint": "卡片和列表中显示的名称。"
         },
         {
-          "name": "projects",
-          "label": "项目列表",
-          "file": "src/projects.json",
-          "format": "json",
+          "name": "heading",
+          "label": "案例页标题",
+          "widget": "string",
+          "required": false,
+          "hint": "留空时使用项目名称。"
+        },
+        {
+          "name": "description",
+          "label": "卡片简介",
+          "widget": "text"
+        },
+        {
+          "name": "summary",
+          "label": "案例页导语",
+          "widget": "text",
+          "required": false,
+          "hint": "留空时使用卡片简介。"
+        },
+        {
+          "name": "seoDescription",
+          "label": "搜索引擎描述",
+          "widget": "text",
+          "required": false,
+          "hint": "留空时使用卡片简介。"
+        },
+        {
+          "name": "status",
+          "label": "状态",
+          "widget": "string",
+          "hint": "例如：持续开发中、企业工程实践。"
+        },
+        {
+          "name": "order",
+          "label": "排序",
+          "widget": "number",
+          "value_type": "int",
+          "default": 100,
+          "hint": "数字越小越靠前。"
+        },
+        {
+          "name": "featured",
+          "label": "显示在首页代表项目",
+          "widget": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "spotlight",
+          "label": "设为首页当前项目",
+          "widget": "boolean",
+          "required": false,
+          "default": false,
+          "hint": "勾选多个时，取排序最靠前的一项。"
+        },
+        {
+          "name": "inProgress",
+          "label": "高亮项目状态",
+          "widget": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "tags",
+          "label": "卡片标签",
+          "widget": "list",
+          "required": false,
+          "field": {
+            "name": "tag",
+            "label": "标签",
+            "widget": "string"
+          }
+        },
+        {
+          "name": "highlights",
+          "label": "当前项目要点",
+          "widget": "list",
+          "required": false,
+          "field": {
+            "name": "highlight",
+            "label": "要点",
+            "widget": "string"
+          },
+          "hint": "仅在设为首页当前项目时显示。"
+        },
+        {
+          "name": "repo",
+          "label": "GitHub 仓库",
+          "widget": "string",
+          "required": false,
+          "pattern": [
+            "^https://[^\\s]+$",
+            "请输入以 https:// 开头的链接。"
+          ]
+        },
+        {
+          "name": "site",
+          "label": "线上站点",
+          "widget": "string",
+          "required": false,
+          "pattern": [
+            "^https://[^\\s]+$",
+            "请输入以 https:// 开头的链接。"
+          ]
+        },
+        {
+          "name": "meta",
+          "label": "页头信息",
+          "widget": "list",
+          "required": false,
+          "collapsed": true,
+          "summary": "{{fields.label}}：{{fields.value}}",
           "fields": [
             {
-              "name": "projects",
-              "label": "项目",
-              "widget": "list",
-              "required": false,
-              "default": [],
-              "summary": "{{fields.title}}",
-              "collapsed": true,
+              "name": "label",
+              "label": "名称",
+              "widget": "string"
+            },
+            {
+              "name": "value",
+              "label": "内容",
+              "widget": "string"
+            }
+          ]
+        },
+        {
+          "name": "stack",
+          "label": "技术栈",
+          "widget": "list",
+          "required": false,
+          "field": {
+            "name": "item",
+            "label": "技术",
+            "widget": "string"
+          },
+          "hint": "正文中用 <TagList items={frontmatter.stack} /> 显示。"
+        },
+        {
+          "name": "features",
+          "label": "功能卡片",
+          "widget": "list",
+          "required": false,
+          "collapsed": true,
+          "summary": "{{fields.title}}",
+          "fields": [
+            {
+              "name": "title",
+              "label": "标题",
+              "widget": "string"
+            },
+            {
+              "name": "detail",
+              "label": "说明",
+              "widget": "text"
+            }
+          ],
+          "hint": "正文中用 <FeatureGrid items={frontmatter.features} /> 显示。"
+        },
+        {
+          "name": "visual",
+          "label": "封面展示",
+          "widget": "object",
+          "required": false,
+          "typeKey": "type",
+          "types": [
+            {
+              "name": "image",
+              "label": "截图",
               "fields": [
                 {
-                  "name": "title",
-                  "label": "项目名称",
-                  "widget": "string"
+                  "name": "src",
+                  "label": "图片路径",
+                  "widget": "string",
+                  "hint": "放在 public/project-media/ 下，例如 /project-media/demo.jpg。"
                 },
                 {
-                  "name": "description",
-                  "label": "项目简介",
+                  "name": "width",
+                  "label": "宽度",
+                  "widget": "number",
+                  "value_type": "int"
+                },
+                {
+                  "name": "height",
+                  "label": "高度",
+                  "widget": "number",
+                  "value_type": "int"
+                },
+                {
+                  "name": "alt",
+                  "label": "替代文本",
                   "widget": "text"
                 },
                 {
-                  "name": "status",
-                  "label": "状态",
+                  "name": "caption",
+                  "label": "图注",
                   "widget": "string"
                 },
                 {
-                  "name": "tags",
-                  "label": "技术标签",
-                  "widget": "list",
-                  "required": false,
-                  "field": {
-                    "name": "tag",
-                    "label": "标签",
-                    "widget": "string"
-                  }
-                },
-                {
-                  "name": "href",
-                  "label": "外部链接",
-                  "widget": "string",
-                  "required": false,
-                  "pattern": [
-                    "^https://[^\\s]+$",
-                    "请输入以 https:// 开头的链接。"
-                  ]
-                },
-                {
-                  "name": "detailHref",
-                  "label": "站内案例",
+                  "name": "fit",
+                  "label": "完整显示",
                   "widget": "select",
                   "required": false,
                   "options": [
-                    {
-                      "label": "Hao CLI",
-                      "value": "/projects/hao-cli/"
-                    },
-                    {
-                      "label": "企业知识库 RAG",
-                      "value": "/projects/enterprise-rag/"
-                    },
-                    {
-                      "label": "Paper Ingest",
-                      "value": "/projects/paper-ingest/"
-                    },
-                    {
-                      "label": "Tax Agent Harness",
-                      "value": "/projects/tax-agent-harness/"
-                    },
-                    {
-                      "label": "RAGent",
-                      "value": "/projects/ragent/"
-                    },
-                    {
-                      "label": "SchedX-Agent",
-                      "value": "/projects/schedx-agent/"
-                    },
-                    {
-                      "label": "OfferPilot",
-                      "value": "/projects/offerpilot/"
-                    },
-                    {
-                      "label": "StudyBloom",
-                      "value": "/projects/studybloom/"
-                    }
+                    "contain"
+                  ],
+                  "hint": "截图比例和卡片不一致时选 contain。"
+                }
+              ]
+            },
+            {
+              "name": "demo",
+              "label": "交互演示",
+              "fields": [
+                {
+                  "name": "src",
+                  "label": "完整演示地址",
+                  "widget": "string"
+                },
+                {
+                  "name": "previewSrc",
+                  "label": "预览地址",
+                  "widget": "string"
+                },
+                {
+                  "name": "title",
+                  "label": "标题",
+                  "widget": "string"
+                },
+                {
+                  "name": "caption",
+                  "label": "图注",
+                  "widget": "string"
+                }
+              ]
+            },
+            {
+              "name": "flow",
+              "label": "流程图卡",
+              "fields": [
+                {
+                  "name": "tone",
+                  "label": "色调",
+                  "widget": "select",
+                  "options": [
+                    "slate",
+                    "teal",
+                    "violet"
                   ]
                 },
                 {
-                  "name": "featured",
-                  "label": "显示在首页代表项目",
-                  "widget": "boolean",
-                  "required": false,
-                  "default": false
+                  "name": "label",
+                  "label": "标题",
+                  "widget": "string"
                 },
                 {
-                  "name": "inProgress",
-                  "label": "高亮项目状态",
-                  "widget": "boolean",
-                  "required": false,
-                  "default": false
-                },
-                {
-                  "name": "spotlight",
-                  "label": "设为首页当前项目",
-                  "widget": "boolean",
-                  "required": false,
-                  "default": false,
-                  "hint": "如果勾选了多个，首页显示列表排序最靠前的一项。"
-                },
-                {
-                  "name": "highlights",
-                  "label": "当前项目要点",
+                  "name": "steps",
+                  "label": "步骤",
                   "widget": "list",
                   "required": false,
-                  "field": {
-                    "name": "highlight",
-                    "label": "要点",
-                    "widget": "string"
-                  }
+                  "collapsed": true,
+                  "summary": "{{fields.title}}",
+                  "fields": [
+                    {
+                      "name": "title",
+                      "label": "标题",
+                      "widget": "string"
+                    },
+                    {
+                      "name": "detail",
+                      "label": "说明",
+                      "widget": "text"
+                    }
+                  ]
                 }
               ]
             }
           ]
+        },
+        {
+          "name": "proof",
+          "label": "卡片证据句",
+          "widget": "string",
+          "required": false,
+          "hint": "一句话说明可以验证的成果。"
+        },
+        {
+          "name": "takeaways",
+          "label": "案例速览",
+          "widget": "list",
+          "required": false,
+          "collapsed": true,
+          "summary": "{{fields.title}}",
+          "fields": [
+            {
+              "name": "title",
+              "label": "标题",
+              "widget": "string"
+            },
+            {
+              "name": "detail",
+              "label": "说明",
+              "widget": "text"
+            }
+          ]
+        },
+        {
+          "name": "links",
+          "label": "速览链接",
+          "widget": "list",
+          "required": false,
+          "collapsed": true,
+          "summary": "{{fields.label}}",
+          "fields": [
+            {
+              "name": "label",
+              "label": "文字",
+              "widget": "string"
+            },
+            {
+              "name": "href",
+              "label": "链接",
+              "widget": "string",
+              "hint": "站内锚点用 #id，外链用 https://。"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "label": "正文",
+          "widget": "markdown",
+          "hint": "包含 Mermaid、FeatureGrid 等组件的正文请在源码模式编辑。"
         }
       ]
     },
@@ -257,9 +485,16 @@
         {
           "name": "relatedProject",
           "label": "关联项目",
-          "widget": "string",
+          "widget": "relation",
           "required": false,
-          "hint": "填写案例页路径的最后一段，例如 tax-agent-harness。留空时不关联项目。"
+          "collection": "projects",
+          "value_field": "{{slug}}",
+          "search_fields": [
+            "title"
+          ],
+          "display_fields": [
+            "title"
+          ]
         },
         {
           "name": "draft",

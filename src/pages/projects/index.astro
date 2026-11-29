@@ -1,12 +1,13 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-import { currentProject, projects } from '../../project-catalog';
+import { getProjects } from '../../lib/projects';
 
-const leadProject = currentProject ?? projects[0];
+const projects = await getProjects();
+const leadProject = projects.find((project) => project.data.spotlight) ?? projects[0];
 const otherProjects = projects.filter((project) => project !== leadProject);
 ---
-<BaseLayout title="项目作品" description="郭昊的 AI Agent、RAG、企业应用与学术研究项目作品集。">
+<BaseLayout title="项目作品" description="郭昊的 AI Agent、RAG、企业应用与个人产品项目作品集。">
   <section class="page-hero project-gallery-hero">
     <div class="container">
       <h1>项目作品</h1>
@@ -15,8 +16,8 @@ const otherProjects = projects.filter((project) => project !== leadProject);
   </section>
   <section class="section">
     <div class="container project-grid">
-      {leadProject && <ProjectCard {...leadProject} headingLevel={2} lead />}
-      {otherProjects.map((project) => <ProjectCard {...project} headingLevel={2} />)}
+      {leadProject && <ProjectCard project={leadProject} headingLevel={2} lead />}
+      {otherProjects.map((project) => <ProjectCard project={project} headingLevel={2} />)}
     </div>
   </section>
 </BaseLayout>

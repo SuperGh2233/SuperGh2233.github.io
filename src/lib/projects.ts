@@ -1,0 +1,13 @@
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+export type Project = CollectionEntry<'projects'>;
+export type ProjectVisual = NonNullable<Project['data']['visual']>;
+
+export async function getProjects() {
+  const projects = await getCollection('projects');
+  return projects.sort((a, b) => a.data.order - b.data.order);
+}
+
+export function projectHref(project: Project) {
+  return `/projects/${project.id}/`;
+}

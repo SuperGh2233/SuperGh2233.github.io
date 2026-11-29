@@ -1,0 +1,131 @@
+---
+title: Tax Agent Harness
+description: 主要负责财税 Agent 核心功能开发，包括工具调用、任务上下文管理和发票受控写入。
+summary: 让 Agent 不只会调用工具，还能在明确授权、业务规则和可验证结果的约束下完成任务。
+seoDescription: 面向财税业务的可靠、可审计 Agent 执行框架：任务记忆、工具调用、权限校验、一次性授权、幂等写入与数据库回读。
+status: 比赛演示项目
+order: 4
+featured: true
+tags:
+  - Java 21
+  - Spring Boot
+  - React
+  - SQLite
+repo: https://github.com/SuperGh2233/tax-agent-harness
+meta:
+  - label: 项目类型
+    value: Agent Harness 演示
+  - label: 核心方向
+    value: 可靠执行 / 审计 / 权限
+  - label: 状态
+    value: 复赛作品已提交
+stack:
+  - Java 21
+  - Spring Boot 3.5
+  - React 19
+  - TypeScript 5.9
+  - SQLite
+  - Maven
+  - Anthropic / OpenAI-compatible API
+features:
+  - title: 模型负责决策
+    detail: 模型根据任务上下文选择工具；金额计算、规则判断、权限校验和数据写入由确定性业务代码执行。
+  - title: 一次性写入授权
+    detail: 用户在审核界面逐项确认企业、发票、字段和值，授权绑定当前操作，使用后即失效。
+  - title: 幂等与回读
+    detail: 通过 operationId 防止重复执行，在事务内回读数据库；只有实际值与批准值一致且 verified=true 才算成功。
+  - title: 可观察与可恢复
+    detail: 记录脱敏审计和 Agent 执行轨迹；结果未知时不自动重试写入，转为只读核验。
+visual:
+  type: demo
+  src: /project-media/tax-agent-feature-demo.html?chapter=8
+  previewSrc: /project-media/tax-agent-feature-demo.html?preview=review&v=2
+  title: 财税 Agent Harness 功能演示中的审核与回读画面
+  caption: 新版功能演示的回读画面。合成发票 F002 的用途修改已通过数据库回读核验。
+proof: 审核确认后写入，实际保存值经过数据库回读核验。
+takeaways:
+  - title: 个人贡献
+    detail: 主要负责核心功能开发，包括 Agent 工具调用、任务上下文管理和发票受控写入。
+  - title: 搭档分工
+    detail: 主要负责功能测试和参赛作品的演示录制。
+links:
+  - label: 查看写入过程
+    href: "#verified-write"
+  - label: 本地复现指南
+    href: https://github.com/SuperGh2233/tax-agent-harness/blob/main/REPRODUCE.md
+---
+import Mermaid from '../../components/Mermaid.astro';
+import FeatureGrid from '../../components/FeatureGrid.astro';
+import TagList from '../../components/TagList.astro';
+
+## 项目背景
+
+在财税任务中，Agent 可能需要查询发票、理解规则、补充缺失信息，并在用户确认后修改业务数据。仅让模型生成一段“已完成”的自然语言并不足够：权限是否正确、写入是否重复、数据库是否真的保存成功，都必须由系统验证。
+
+这个项目将大模型的任务理解与工具选择，和程序侧的业务规则、权限控制、任务记忆、幂等写入及数据库回读结合起来，重点验证 Agent 在有副作用的业务流程中如何安全、可观察地执行。
+
+## 我的贡献
+
+我主要负责财税 Agent Harness 的核心功能开发，包括 Agent 工具调用、任务上下文管理和发票受控写入。以发票修改为例，我完善了审核确认后的执行链路，通过权限校验和一次性授权约束写入，用操作编号防止重复执行，再在事务内回读数据库核对实际保存值。
+
+我的搭档主要负责功能测试和参赛作品的演示录制。
+
+## 核心设计
+
+<FeatureGrid items={frontmatter.features} />
+
+## 系统架构
+
+工作台负责交互与确认，Agent Runtime 负责推理和工具编排，业务服务负责权限、规则与副作用控制。模型并不直接访问数据库。
+
+<Mermaid label="Agent Harness 执行架构" chart={`flowchart TD
+  U[用户] --> UI[React 工作台]
+  UI --> API[Demo API]
+  API --> FA[FinanceAgent]
+  FA <--> AR[AgentRuntime]
+  AR <--> LLM[LLM Provider]
+  AR --> TOOLS[工具注册与能力层]
+  TOOLS --> READ[只读查询 / 规则 / 知识 / 文件]
+  TOOLS --> WRITE[受控写入服务]
+  WRITE --> GUARD[权限校验 + 一次性授权]
+  GUARD --> DB[(SQLite)]
+  FA <--> MEM[TaskMemory]
+  API --> AUDIT[脱敏审计与执行轨迹]
+  DB --> VERIFY[事务内回读核验]
+`} />
+
+<h2 id="verified-write">一次受控写入如何完成</h2>
+
+1. 用户创建任务，描述需要处理的财税事项。
+2. Agent 查询当前企业范围内的发票、流水和规则；信息不足时先向用户追问。
+3. 系统将拟修改的企业、发票、字段和值展示在审核界面，等待用户逐项核对并二次确认。
+4. 服务端检查可信会话、企业权限、字段白名单和本轮一次性授权，再使用 operationId 执行写入。
+5. 数据库事务内回读并比较实际值与批准值，写入结果和脱敏审计一并记录。
+6. 只有回读核验通过才报告成功；超时或结果未知时保留操作编号，禁止盲目重试。
+
+关于写入超时后如何沿操作编号核验，见[《Agent 写入超时后，怎样判断该不该重试？》](/blog/agent-write-timeout/)。
+
+## 关键工程取舍
+
+- **把模型能力与业务权限分开**：工具描述可以让模型知道“能做什么”，但不能代替服务端授权。
+- **写入默认保守**：只读工具可以有限重试；写入操作不自动重试，避免不确定结果造成重复副作用。
+- **任务状态跨轮保存**：用户补充信息后继续办理，未完成核验前不将任务提前结项。
+- **上下文有预算**：长工具结果先压缩为摘要，需要时通过 recall_context 分页取回原文。
+- **数据范围可控**：演示使用合成数据和独立临时 SQLite 数据库，不依赖真实财务数据。
+
+## 技术栈
+
+<TagList items={frontmatter.stack} />
+
+## 测试与验证
+
+- 2026-11-24 主分支全新检出 CI：Ubuntu、Windows、macOS 与 Maven 3.6.3 组合共 4 个作业全部通过。
+- 后端 Maven 测试：353 passed，0 failures，0 errors，0 skipped（2026-11-22 基线；11-24 CI 再次验证）。
+- 前端质量检查：TypeScript、ESLint、Vitest 与 Vite 生产构建通过；Vitest 63 项通过（2026-11-22）。
+- 故障注入覆盖超时、429、畸形模型回复、工具错误熔断、保存后进程中断和流式响应中断等场景。
+
+验证记录：[主分支全新检出 CI](https://github.com/SuperGh2233/tax-agent-harness/actions/runs/45414571800) · [项目源码与文档](https://github.com/SuperGh2233/tax-agent-harness)。
+
+## 项目边界
+
+这是比赛与工程验证用的本地演示项目，只监听 127.0.0.1，使用官方合成样例或自行构造的合成文件；没有生产级身份认证，也没有多实例分布式锁。它不应被部署到公网，也不应处理真实财务业务数据。

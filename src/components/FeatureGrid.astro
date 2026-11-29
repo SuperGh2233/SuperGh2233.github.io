@@ -1,0 +1,27 @@
+---
+interface Props {
+  items: { title: string; detail: string }[];
+}
+const { items } = Astro.props;
+---
+<div class="feature-grid wide">
+  {items.map(({ title, detail }) => (
+    <article>
+      <h3>{title}</h3>
+      <p>{detail}</p>
+    </article>
+  ))}
+</div>
+
+<style>
+  .feature-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  article { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  h3 { margin: 0 0 8px; font-size: 14px; }
+  p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+  @media (max-width: 760px) {
+    .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 420px) {
+    .feature-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

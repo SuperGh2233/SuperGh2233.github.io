@@ -209,10 +209,6 @@ button, input { font: inherit; }
 .tag-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 20px; }
 .project-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 18px; }
 .tag { padding: 4px 8px; border-radius: 6px; background: var(--surface-soft); color: #586477; font: 11px var(--mono); }
-.skill-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.skill-card { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.skill-card h3 { margin: 0 0 8px; font-size: 14px; }
-.skill-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
 .article-list { display: grid; gap: 14px; }
 .article-card { padding: 20px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .article-card :is(h2, h3) { margin: 8px 0 6px; font-size: 20px; font-weight: 700; line-height: 1.4; letter-spacing: -.025em; }
@@ -222,6 +218,11 @@ button, input { font: inherit; }
 .page-hero h1 { margin: 12px 0 10px; font-size: clamp(34px, 5vw, 52px); line-height: 1.18; font-weight: 760; letter-spacing: -.055em; }
 .page-hero p { max-width: 650px; margin: 0; color: var(--muted); font-size: 16px; }
 .prose { max-width: 760px; color: #3f4a5c; }
+/* 案例正文：文字列保持 760px，架构图和卡片网格（.wide）占满容器 */
+.case-body.prose { max-width: none; }
+.case-body > * { max-width: 760px; }
+.case-body > .wide { max-width: none; }
+.case-body > .wide + * { margin-top: 2em; }
 .prose > * + * { margin-top: 1em; }
 .prose h2, .prose h3 { color: var(--ink); font-weight: 680; letter-spacing: -.03em; }
 .prose > :is(h2, h3):first-child { margin-top: 0; }
@@ -256,7 +257,6 @@ button, input { font: inherit; }
   .project-card-split { gap: 0; }
   .project-card-split .project-card-content { padding: 16px 7px 6px; }
   .case-overview-section { padding-top: 24px; }
-  .skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page-hero { padding: 54px 0 36px; }
   .footer-inner { align-items: start; flex-direction: column; gap: 12px; }
 }

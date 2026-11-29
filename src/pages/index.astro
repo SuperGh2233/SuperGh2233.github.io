@@ -4,13 +4,14 @@ import ArticleCard from '../components/ArticleCard.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import ProjectVisual from '../components/ProjectVisual.astro';
 import SectionHeading from '../components/SectionHeading.astro';
-import { getPublishedPosts } from '../blog';
-import { currentProject, projects } from '../project-catalog';
-import { getProjectShowcase } from '../project-showcases';
+import { getPublishedPosts } from '../lib/blog';
+import { getProjects, projectHref } from '../lib/projects';
 import profile from '../profile.json';
 
-const featuredProjects = projects.filter((project) => project.featured && project !== currentProject);
-const currentShowcase = getProjectShowcase(currentProject?.detailHref);
+const projects = await getProjects();
+const spotlight = projects.find((project) => project.data.spotlight);
+const currentProject = spotlight?.data;
+const featuredProjects = projects.filter((project) => project.data.featured && project !== spotlight);
 const latestPosts = (await getPublishedPosts()).slice(0, 3);
 ---
 <BaseLayout>
@@ -28,20 +29,16 @@ const latestPosts = (await getPublishedPosts()).slice(0, 3);
 
       {currentProject && (
         <aside class="current-project" aria-labelledby="current-project-title">
-          {currentShowcase && <ProjectVisual visual={currentShowcase.visual} />}
+          {currentProject.visual && <ProjectVisual visual={currentProject.visual} />}
           <p class:list={['status', currentProject.inProgress && 'status-blue']}>{currentProject.status}</p>
           <h2 id="current-project-title">{currentProject.title}</h2>
           <p>{currentProject.description}</p>
-          {currentProject.highlights?.length ? (
+          {currentProject.highlights.length > 0 && (
             <ul class="current-project-topics">
               {currentProject.highlights.map((highlight) => <li>{highlight}</li>)}
             </ul>
-          ) : null}
-          {currentProject.detailHref ? (
-            <a class="text-link" href={currentProject.detailHref}>查看 {currentProject.title} 案例 <span aria-hidden="true">→</span></a>
-          ) : currentProject.href && (
-            <a class="text-link" href={currentProject.href} target="_blank" rel="noreferrer">访问项目 <span aria-hidden="true">↗</span></a>
           )}
+          <a class="text-link" href={projectHref(spotlight)}>查看 {currentProject.title} 案例 <span aria-hidden="true">→</span></a>
         </aside>
       )}
     </div>
@@ -54,7 +51,7 @@ const latestPosts = (await getPublishedPosts()).slice(0, 3);
           <a class="text-link" href="/projects/">全部项目 <span aria-hidden="true">→</span></a>
         </SectionHeading>
         <div class="project-grid">
-          {featuredProjects.map((project) => <ProjectCard {...project} />)}
+          {featuredProjects.map((project) => <ProjectCard project={project} />)}
         </div>
       </div>
     </section>

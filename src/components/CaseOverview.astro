@@ -1,33 +1,34 @@
 ---
 import ProjectVisual from './ProjectVisual.astro';
-import { getPublishedPosts } from '../blog';
-import { getProjectShowcase } from '../project-showcases';
+import { getPublishedPosts } from '../lib/blog';
+import type { Project } from '../lib/projects';
 
 interface Props {
-  project: string;
+  project: Project;
 }
 
 const { project } = Astro.props;
-const showcase = getProjectShowcase('/projects/' + project + '/');
-const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.relatedProject === project);
+const { visual, takeaways, links } = project.data;
+const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.relatedProject?.id === project.id);
+const hasLinks = links.length > 0 || relatedPosts.length > 0;
 ---
-{showcase && (
+{visual && takeaways.length > 0 && (
   <section class="case-overview-section" aria-labelledby="case-overview-heading">
     <div class="container">
       <div class="case-overview">
         <div>
           <h2 id="case-overview-heading">案例速览</h2>
           <dl>
-            {showcase.takeaways.map((takeaway) => (
+            {takeaways.map((takeaway) => (
               <div>
                 <dt>{takeaway.title}</dt>
                 <dd>{takeaway.detail}</dd>
               </div>
             ))}
           </dl>
-          {(showcase.links?.length || relatedPosts.length) > 0 && (
+          {hasLinks && (
             <div class="case-overview-links">
-              {showcase.links?.map(({ label, href }) => {
+              {links.map(({ label, href }) => {
                 const external = href.startsWith('https://');
                 return (
                   <a class="text-link" href={href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
@@ -43,7 +44,7 @@ const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.rela
             </div>
           )}
         </div>
-        <ProjectVisual visual={showcase.visual} detail />
+        <ProjectVisual visual={visual} detail />
       </div>
     </div>
   </section>

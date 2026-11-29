@@ -1,5 +1,67 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+const titled = z.object({ title: z.string(), detail: z.string() });
+const link = z.object({ label: z.string(), href: z.string() });
+
+const visual = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('image'),
+    src: z.string(),
+    width: z.number(),
+    height: z.number(),
+    alt: z.string(),
+    caption: z.string(),
+    fit: z.literal('contain').optional(),
+  }),
+  z.object({
+    type: z.literal('demo'),
+    src: z.string(),
+    previewSrc: z.string(),
+    title: z.string(),
+    caption: z.string(),
+  }),
+  z.object({
+    type: z.literal('flow'),
+    tone: z.enum(['slate', 'teal', 'violet']),
+    label: z.string(),
+    steps: z.array(titled),
+  }),
+]);
+
+const projects = defineCollection({
+  loader: glob({ base: './src/content/projects', pattern: '**/*.{md,mdx}' }),
+  schema: z.object({
+    /** 卡片与列表中的名称 */
+    title: z.string(),
+    /** 案例页大标题，缺省时使用 title */
+    heading: z.string().optional(),
+    /** 卡片简介 */
+    description: z.string(),
+    /** 案例页导语，缺省时使用 description */
+    summary: z.string().optional(),
+    /** 搜索引擎描述，缺省时使用 description */
+    seoDescription: z.string().optional(),
+    status: z.string(),
+    /** 列表排序，数字越小越靠前 */
+    order: z.number().default(100),
+    featured: z.boolean().default(false),
+    spotlight: z.boolean().default(false),
+    inProgress: z.boolean().default(false),
+    tags: z.array(z.string()).default([]),
+    highlights: z.array(z.string()).default([]),
+    repo: z.url().optional(),
+    site: z.url().optional(),
+    meta: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
+    stack: z.array(z.string()).default([]),
+    features: z.array(titled).default([]),
+    visual: visual.optional(),
+    proof: z.string().optional(),
+    takeaways: z.array(titled).default([]),
+    links: z.array(link).default([]),
+  }),
+});
 
 const blog = defineCollection({
   loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
@@ -9,9 +71,9 @@ const blog = defineCollection({
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     tags: z.array(z.string()).default([]),
-    relatedProject: z.string().trim().optional(),
+    relatedProject: reference('projects').optional(),
     draft: z.boolean().default(false),
   }),
 });
 
-export const collections = { blog };
+export const collections = { blog, projects };
