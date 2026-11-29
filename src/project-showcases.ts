@@ -32,15 +32,12 @@ export interface ProjectShowcase {
 const showcases: Record<string, ProjectShowcase> = {
   '/projects/hao-cli/': {
     visual: {
-      type: 'flow',
-      tone: 'slate',
-      label: '运行时架构',
-      steps: [
-        { title: '任务入口', detail: 'CLI、任务节点和 SDK' },
-        { title: 'AgentLoop', detail: '统一的模型与工具循环' },
-        { title: 'TurnHook', detail: '按需装载技能与压缩上下文' },
-        { title: '执行结果', detail: '事件、预算与结束原因' },
-      ],
+      type: 'image',
+      src: '/project-media/haocli-terminal.jpg',
+      width: 1028,
+      height: 832,
+      alt: 'Hao CLI v16.1.0 终端启动界面和 /context 命令输出，显示系统提示、工具定义和会话的 Token 用量',
+      caption: 'Hao CLI v16.1.0 的真实终端输出，展示启动界面与 /context 用量明细。',
     },
     proof: '交互式 CLI、Plan 任务和 SDK 复用同一执行内核。',
     takeaways: [
