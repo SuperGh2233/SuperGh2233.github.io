@@ -1,16 +1,15 @@
-import { defineCollection, reference } from 'astro:content';
+import { defineCollection, reference, type SchemaContext } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 const titled = z.object({ title: z.string(), detail: z.string() });
 const link = z.object({ label: z.string(), href: z.string() });
 
-const visual = z.discriminatedUnion('type', [
+const visual = (image: SchemaContext['image']) => z.discriminatedUnion('type', [
   z.object({
     type: z.literal('image'),
-    src: z.string(),
-    width: z.number(),
-    height: z.number(),
+    /** 相对 MDX 文件的路径，例如 ../../assets/projects/demo.jpg；构建时生成 WebP 与多尺寸 */
+    src: image(),
     alt: z.string(),
     caption: z.string(),
     fit: z.literal('contain').optional(),
@@ -32,7 +31,7 @@ const visual = z.discriminatedUnion('type', [
 
 const projects = defineCollection({
   loader: glob({ base: './src/content/projects', pattern: '**/*.{md,mdx}' }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     /** 卡片与列表中的名称 */
     title: z.string(),
     /** 案例页大标题，缺省时使用 title */
@@ -56,7 +55,7 @@ const projects = defineCollection({
     meta: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
     stack: z.array(z.string()).default([]),
     features: z.array(titled).default([]),
-    visual: visual.optional(),
+    visual: visual(image).optional(),
     proof: z.string().optional(),
     takeaways: z.array(titled).default([]),
     links: z.array(link).default([]),

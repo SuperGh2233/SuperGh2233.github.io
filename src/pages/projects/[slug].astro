@@ -20,7 +20,7 @@ const pageHeading = heading ?? title;
 <BaseLayout
   title={pageHeading + ' 项目案例'}
   description={seoDescription ?? description}
-  image={visual?.type === 'image' ? visual.src : undefined}
+  image={visual?.type === 'image' ? visual.src.src : undefined}
 >
   <section class="page-hero">
     <div class="container">

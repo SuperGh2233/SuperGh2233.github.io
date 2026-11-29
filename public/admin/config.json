@@ -269,21 +269,9 @@
               "fields": [
                 {
                   "name": "src",
-                  "label": "图片路径",
-                  "widget": "string",
-                  "hint": "放在 public/project-media/ 下，例如 /project-media/demo.jpg。"
-                },
-                {
-                  "name": "width",
-                  "label": "宽度",
-                  "widget": "number",
-                  "value_type": "int"
-                },
-                {
-                  "name": "height",
-                  "label": "高度",
-                  "widget": "number",
-                  "value_type": "int"
+                  "label": "图片",
+                  "widget": "image",
+                  "hint": "上传到 src/assets/projects/，构建时自动生成 WebP 和多种尺寸。"
                 },
                 {
                   "name": "alt",
@@ -430,7 +418,9 @@
           "widget": "markdown",
           "hint": "包含 Mermaid、FeatureGrid 等组件的正文请在源码模式编辑。"
         }
-      ]
+      ],
+      "media_folder": "../../assets/projects",
+      "public_folder": "../../assets/projects"
     },
     {
       "name": "posts",

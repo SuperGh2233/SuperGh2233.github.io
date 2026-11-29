@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import type { ProjectVisual as ProjectVisualData } from '../lib/projects';
 
 interface Props {
@@ -16,12 +17,19 @@ const { visual, detail = false } = Astro.props;
   {visual.type === 'image' ? (
     <>
       <div class:list={['project-visual-photo', visual.fit === 'contain' && 'project-visual-photo-contain']}>
-        <img src={visual.src} width={visual.width} height={visual.height} alt={visual.alt} loading="lazy" decoding="async" />
+        <Image
+          src={visual.src}
+          alt={visual.alt}
+          widths={[480, 800, visual.src.width]}
+          sizes="(max-width: 760px) 100vw, 640px"
+          loading="lazy"
+          decoding="async"
+        />
       </div>
       {detail && (
         <figcaption class="project-visual-caption">
           <span>{visual.caption}</span>
-          <a href={visual.src} target="_blank" rel="noreferrer">查看大图 <span aria-hidden="true">↗</span></a>
+          <a href={visual.src.src} target="_blank" rel="noreferrer">查看大图 <span aria-hidden="true">↗</span></a>
         </figcaption>
       )}
     </>

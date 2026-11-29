@@ -20,6 +20,7 @@
 
 - 个人简介和首页介绍保存在 `src/profile.json`。
 - 项目案例位于 `src/content/projects/`，每个项目一个 MDX 文件，文件名即 URL（`/projects/<文件名>/`）。frontmatter 承载卡片、案例速览和页头信息，字段定义见 `src/content.config.ts`；`order` 控制排序，`featured` / `spotlight` 控制首页展示。正文中可用 `<Mermaid>`、`<FeatureGrid>`、`<TagList>` 组件。
+- 项目封面截图放在 `src/assets/projects/`，在 frontmatter 的 `visual.src` 中用相对路径引用（如 `../../assets/projects/demo.jpg`），构建时自动生成 WebP 与多种尺寸。交互演示 HTML 和正文中直接链接的图片仍放在 `public/project-media/`。
 - 技术文章位于 `src/content/blog/`，可复制 `templates/blog-post.mdx` 开始写。新建文章默认是草稿：草稿在 `npm run dev` 中可见（带“草稿”标记），生产构建和 RSS 中不出现。草稿源文件随仓库公开。`relatedProject` 填项目文件名，写错时构建会报错。
 - 正文支持 Markdown，包含 Astro 组件的 MDX 文章请用源码模式编辑。
 
