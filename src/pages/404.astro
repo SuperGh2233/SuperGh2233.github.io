@@ -2,12 +2,22 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 <BaseLayout title="页面未找到">
-  <section class="section" style="padding-block:120px">
-    <div class="container" style="text-align:center">
+  <section class="section not-found">
+    <div class="container">
       <div class="eyebrow">404 · NOT FOUND</div>
-      <h1 style="margin:18px 0;font-size:clamp(48px,8vw,76px);letter-spacing:-.06em">页面走丢了。</h1>
-      <p style="color:var(--muted)">你访问的页面可能已经移动，或暂时不存在。</p>
-      <a class="button button-primary" href="/" style="margin-top:24px">返回首页</a>
+      <h1>页面走丢了。</h1>
+      <p>你访问的页面可能已经移动，或暂时不存在。</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="/">返回首页</a>
+        <a class="button" href="/blog/">浏览文章</a>
+      </div>
     </div>
   </section>
 </BaseLayout>
+
+<style>
+  .not-found { padding-block: 120px; text-align: center; }
+  h1 { margin: 18px 0; font-size: clamp(48px, 8vw, 76px); font-weight: 780; line-height: 1.1; letter-spacing: -.06em; }
+  p { color: var(--muted); }
+  .hero-actions { justify-content: center; margin-top: 24px; }
+</style>

@@ -1,6 +1,6 @@
 # 郭昊 · 技术博客与项目
 
-基于 Astro、TypeScript 与 MDX 的个人技术博客和项目作品集，部署目标为 GitHub Pages。
+基于 Astro、TypeScript 与 MDX 的个人技术博客和项目作品集，支持浅色 / 深色主题，部署目标为 GitHub Pages。
 
 ## 本地开发
 
@@ -39,7 +39,7 @@ GitHub Actions 部署工作流位于 `.github/workflows/deploy.yml`，使用 `.n
 
 - Astro：静态站点生成与页面路由
 - TypeScript：类型支持
-- Tailwind CSS v4：样式工具
+- 原生 CSS：颜色变量集中在 `src/styles/global.css` 顶部，用 `light-dark()` 同时定义浅色和深色
 - MDX：可组合组件的技术文章
 - Mermaid：流程图与架构图
 - @astrojs/sitemap：自动生成站点地图

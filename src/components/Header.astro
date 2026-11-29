@@ -8,6 +8,7 @@ const links = [
   { href: '/projects/', label: '项目' },
   { href: '/about/', label: '关于' },
 ];
+const isCurrent = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 ---
 <header class="site-header">
   <div class="container header-inner">
@@ -17,13 +18,42 @@ const links = [
     </a>
     <nav class="nav" aria-label="主导航">
       {links.map((link) => (
-        <a href={link.href} aria-current={pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href)) ? 'page' : undefined}>
-          {link.label}
-        </a>
+        <a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>{link.label}</a>
       ))}
     </nav>
-    <a class="header-github" href={profile.githubUrl} target="_blank" rel="noreferrer">
-      GitHub <span aria-hidden="true">↗</span>
-    </a>
+    <div class="header-tools">
+      <button class="theme-toggle" type="button" aria-label="切换深色模式" title="切换深色模式">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <a class="header-github" href={profile.githubUrl} target="_blank" rel="noreferrer">
+        GitHub <span aria-hidden="true">↗</span>
+      </a>
+    </div>
   </div>
 </header>
+
+<script>
+  // 初始主题由 BaseLayout 的内联脚本设置；这里只处理点击切换和系统主题变化。
+  const root = document.documentElement;
+  const button = document.querySelector<HTMLButtonElement>('.theme-toggle');
+
+  const apply = (theme: 'light' | 'dark') => {
+    root.dataset.theme = theme;
+    button?.setAttribute('aria-pressed', String(theme === 'dark'));
+    document.dispatchEvent(new CustomEvent('themechange', { detail: theme }));
+  };
+
+  button?.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+  button?.addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', next); } catch {}
+    apply(next);
+  });
+
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+    let stored: string | null = null;
+    try { stored = localStorage.getItem('theme'); } catch {}
+    if (!stored) apply(event.matches ? 'dark' : 'light');
+  });
+</script>

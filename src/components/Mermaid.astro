@@ -5,28 +5,55 @@ interface Props {
 }
 const { label = '流程图', chart } = Astro.props;
 ---
-<figure class="wide my-8 overflow-hidden rounded-xl border border-slate-200 bg-white p-4">
-  <figcaption class="mb-3 text-xs font-semibold tracking-wide text-slate-500">{label}</figcaption>
-  <pre class="mermaid overflow-x-auto text-center">{chart}</pre>
+<figure class="mermaid-figure wide">
+  <figcaption>{label}</figcaption>
+  <pre class="mermaid">{chart}</pre>
 </figure>
+
+<style>
+  .mermaid-figure {
+    margin-block: 2em;
+    overflow: hidden;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  figcaption { margin-bottom: 12px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .025em; }
+  .mermaid { overflow-x: auto; font: inherit; }
+  .mermaid :global(svg) { margin-inline: auto; }
+  /* 渲染前隐藏源码，避免闪现文本 */
+  .mermaid:not([data-processed]) { visibility: hidden; min-height: 120px; }
+</style>
 
 <script>
   import mermaid from 'mermaid';
 
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: 'neutral',
-    securityLevel: 'strict',
-    flowchart: { curve: 'basis', htmlLabels: false },
-  });
+  const nodes = [...document.querySelectorAll<HTMLElement>('pre.mermaid')];
+  for (const node of nodes) node.dataset.source = node.textContent ?? '';
 
-  const renderDiagrams = async () => {
-    await mermaid.run({ querySelector: '.mermaid' });
+  // 与 global.css 的配色保持一致
+  const palettes = {
+    light: { background: '#ffffff', primaryColor: '#f1f4f8', primaryBorderColor: '#c5d2e3', primaryTextColor: '#172033', lineColor: '#647084', edgeLabelBackground: '#ffffff' },
+    dark: { background: '#161c26', primaryColor: '#1f2733', primaryBorderColor: '#3a4659', primaryTextColor: '#e6eaf2', lineColor: '#94a0b4', edgeLabelBackground: '#161c26' },
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renderDiagrams, { once: true });
-  } else {
-    void renderDiagrams();
-  }
+  const render = async () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      themeVariables: { ...palettes[dark ? 'dark' : 'light'], darkMode: dark, fontFamily: getComputedStyle(document.body).fontFamily },
+      securityLevel: 'strict',
+      flowchart: { curve: 'basis', htmlLabels: false },
+    });
+    for (const node of nodes) {
+      node.removeAttribute('data-processed');
+      node.textContent = node.dataset.source ?? '';
+    }
+    await mermaid.run({ nodes });
+  };
+
+  void render();
+  document.addEventListener('themechange', () => void render());
 </script>
