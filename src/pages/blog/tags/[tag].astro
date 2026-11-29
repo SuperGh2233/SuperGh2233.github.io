@@ -3,15 +3,18 @@ import type { InferGetStaticPropsType } from 'astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PostArchive from '../../../components/PostArchive.astro';
 import TagCloud from '../../../components/TagCloud.astro';
-import { collectTags, getPublishedPosts, tagSlug } from '../../../lib/blog';
+import { collectTags, getPublishedPosts, postTags, tagSlug } from '../../../lib/blog';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
   const tags = collectTags(posts);
-  return tags.map(([tag]) => ({
-    params: { tag: tagSlug(tag) },
-    props: { tag, tags, posts: posts.filter((post) => post.data.tags.includes(tag)) },
-  }));
+  return tags.map(([tag]) => {
+    const slug = tagSlug(tag);
+    return {
+      params: { tag: slug },
+      props: { tag, tags, posts: posts.filter((post) => postTags(post).has(slug)) },
+    };
+  });
 }
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;

@@ -36,20 +36,38 @@ export function readingMinutes(body = '') {
   return Math.max(1, Math.round(cjk / 400 + words / 200));
 }
 
-/** "Agent Harness" -> "agent-harness"；中文标签保持原样。 */
+/** 移除书写差异，并将 URL 保留字符转成可区分的文件名片段。 */
 export function tagSlug(tag: string) {
-  return tag.trim().toLowerCase().replace(/[\s/]+/g, '-');
+  const slug = tag.trim().normalize().toLowerCase().replace(/[\s/]+/g, '-');
+  if (slug === '.' || slug === '..') return slug.replaceAll('.', '~2e~');
+  return slug.replace(/[^\p{L}\p{M}\p{N}_.-]/gu, (character) =>
+    '~' + character.codePointAt(0)!.toString(16) + '~',
+  );
 }
 
 export function tagHref(tag: string) {
-  return `/blog/tags/${tagSlug(tag)}/`;
+  return '/blog/tags/' + encodeURIComponent(tagSlug(tag)) + '/';
 }
 
-/** 按使用次数从多到少返回全部标签。 */
-export function collectTags(posts: Post[]) {
-  const counts = new Map<string, number>();
-  for (const post of posts) {
-    for (const tag of post.data.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+export function postTags(post: Post) {
+  const tags = new Map<string, string>();
+  for (const rawTag of post.data.tags) {
+    const label = rawTag.trim();
+    const slug = tagSlug(label);
+    if (slug && !tags.has(slug)) tags.set(slug, label);
   }
-  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
+  return tags;
+}
+
+/** 同一标签的不同写法共用一个页面，每篇文章只计一次。 */
+export function collectTags(posts: Post[]) {
+  const tags = new Map<string, [string, number]>();
+  for (const post of posts) {
+    for (const [slug, label] of postTags(post)) {
+      const entry = tags.get(slug);
+      if (entry) entry[1]++;
+      else tags.set(slug, [label, 1]);
+    }
+  }
+  return [...tags.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
 }

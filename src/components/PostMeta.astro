@@ -1,5 +1,5 @@
 ---
-import { formatPostDate, isoDate, readingMinutes, tagHref, type Post } from '../lib/blog';
+import { formatPostDate, isoDate, postTags, readingMinutes, tagHref, type Post } from '../lib/blog';
 
 interface Props {
   post: Post;
@@ -7,7 +7,7 @@ interface Props {
 }
 
 const { post, showUpdated = false } = Astro.props;
-const { pubDate, updatedDate, tags, draft } = post.data;
+const { pubDate, updatedDate, draft } = post.data;
 ---
 <div class="article-meta">
   {draft && <span class="status">草稿</span>}
@@ -16,5 +16,5 @@ const { pubDate, updatedDate, tags, draft } = post.data;
     <span>更新于 <time datetime={isoDate(updatedDate)}>{formatPostDate(updatedDate)}</time></span>
   )}
   <span>约 {readingMinutes(post.body)} 分钟</span>
-  {tags.map((tag) => <a class="tag" href={tagHref(tag)}>{tag}</a>)}
+  {Array.from(postTags(post).values(), (tag) => <a class="tag" href={tagHref(tag)}>{tag}</a>)}
 </div>
