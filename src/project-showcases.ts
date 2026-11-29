@@ -108,11 +108,11 @@ const showcases: Record<string, ProjectShowcase> = {
   '/projects/schedx-agent/': {
     visual: {
       type: 'image',
-      src: '/project-media/schedx-cover.jpg?v=2',
+      src: '/project-media/schedx-cover.jpg?v=3',
       width: 1320,
       height: 660,
-      alt: 'SchedX-Agent 封面插图，暖灰色工作台上是一块装有银色处理器的开发主板',
-      caption: '硬件主题插图。决赛终端实录见「源码与复现」。',
+      alt: 'openEuler 单轮 nginx Canary：成功请求速率提升 93.05%，P99 延迟降低 81.74%，后台运行量保留 38.12%，10/10 个进程恢复核对通过',
+      caption: '最终演示中的一轮 nginx Canary。成功请求速率按验证器口径计算，演示结束后主动恢复配置。',
     },
     proof: '在 openEuler 演示真实资源调整、Canary 校验与回滚。',
     takeaways: [
