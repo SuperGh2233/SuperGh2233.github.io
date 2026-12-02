@@ -12,6 +12,10 @@ export function projectHref(project: Project) {
   return `/projects/${project.id}/`;
 }
 
+export function projectPresentationHref(project: Project) {
+  return project.data.showcase ?? projectHref(project);
+}
+
 export function hasProjectShowcase(project: Project) {
   return project.id !== 'enterprise-rag';
 }

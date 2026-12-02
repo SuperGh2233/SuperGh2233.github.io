@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { project } = Astro.props;
-const { heading, title, summary, description, status, inProgress, tags, visual, takeaways, meta, repo, site, links } = project.data;
+const { heading, title, summary, description, status, inProgress, tags, visual, takeaways, meta, repo, site, showcase, links } = project.data;
 const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.relatedProject?.id === project.id);
 ---
 
@@ -27,8 +27,9 @@ const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.rela
             </ul>
           )}
           <div class="showcase-actions">
-            {site && <a class="button button-primary" href={site} target="_blank" rel="noreferrer">打开线上应用 <span aria-hidden="true">↗</span></a>}
-            <a class:list={['button', !site && 'button-primary']} href="#project-details">查看项目细节 <span aria-hidden="true">↓</span></a>
+            {showcase && <a class="button button-primary" href={showcase}>打开独立展示页 <span aria-hidden="true">↗</span></a>}
+            {site && <a class:list={['button', !showcase && 'button-primary']} href={site} target="_blank" rel="noreferrer">打开线上应用 <span aria-hidden="true">↗</span></a>}
+            <a class:list={['button', !site && !showcase && 'button-primary']} href="#project-details">查看项目细节 <span aria-hidden="true">↓</span></a>
             {repo && <a class="text-link" href={repo} target="_blank" rel="noreferrer">GitHub 源码 <span aria-hidden="true">↗</span></a>}
           </div>
         </div>

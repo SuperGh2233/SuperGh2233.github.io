@@ -4,6 +4,7 @@ description: 将 ReAct 和 SSE 流式交互用于文献问答，以 Kafka 处理
 summary: 将 Agent 对话、论文资料管理和异步文献索引串成一套可运行的科研辅助系统。
 seoDescription: 基于 Java、Spring Boot 和 Vue 的 AI 科研助手，实践 ReAct Agent、SSE 流式交互、Kafka 异步文献处理、MinIO 文件存储与 Elasticsearch BM25+KNN 混合检索。
 status: 工程项目
+showcase: https://supergh2233.github.io/ragent-showcase/
 order: 5
 featured: true
 tags:
@@ -11,7 +12,6 @@ tags:
   - Spring Boot
   - Vue 3
   - Elasticsearch
-repo: https://github.com/SuperGh2233/Article-Helper-xys
 meta:
   - label: 项目类型
     value: AI 科研助手
@@ -49,11 +49,8 @@ proof: SSE 把工具调用和检索结果实时送到科研问答界面。
 takeaways:
   - title: 工程重点
     detail: 把交互式 ReAct 循环与异步文献入库分开，查询侧复用 Elasticsearch 混合检索工具。
-  - title: 怎么复现
-    detail: 仓库提供 Docker Compose 和索引初始化说明，可以检查从文献入库到流式问答的链路。
-links:
-  - label: 查看启动说明
-    href: https://github.com/SuperGh2233/Article-Helper-xys#readme
+  - title: 本地演示
+    detail: 项目使用 Docker Compose 管理本地依赖。技术细节部分介绍了文献入库到流式问答的链路。
 ---
 import Mermaid from '../../components/Mermaid.astro';
 import FeatureGrid from '../../components/FeatureGrid.astro';
@@ -112,11 +109,4 @@ RAGent 是一个基于 Spring Boot、Java 17 和 Vue 3 的 AI 科研助手。系
 
 ## 当前公开信息与评估口径
 
-公开 README 描述了主要功能、组件和运行方式，但没有提供可对外复核的检索召回率、准确率或端到端延迟基准。因此，这个案例只展示已经明确记录的系统能力，不虚构检索效果数字；后续若补充评估集和实验结果，再单独更新指标。
-
-## 源码入口
-
-- [README 与部署说明](https://github.com/SuperGh2233/Article-Helper-xys/blob/main/README.md)
-- [Kafka 文献入库消费者](https://github.com/SuperGh2233/Article-Helper-xys/blob/main/src/main/java/com/ragent/kafka/FileIngestConsumer.java)
-- [Elasticsearch 检索工具](https://github.com/SuperGh2233/Article-Helper-xys/blob/main/src/main/java/com/ragent/tool/impl/ESSearchTool.java)
-- [ToolRegistry 工具注册入口](https://github.com/SuperGh2233/Article-Helper-xys/blob/main/src/main/java/com/ragent/tool/ToolRegistry.java)
+项目源码为私有。本页展示系统能力和本地演示，目前尚无可公开复核的检索召回率、准确率和端到端延迟数据。
