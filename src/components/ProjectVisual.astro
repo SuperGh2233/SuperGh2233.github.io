@@ -5,9 +5,10 @@ import type { ProjectVisual as ProjectVisualData } from '../lib/projects';
 interface Props {
   visual: ProjectVisualData;
   detail?: boolean;
+  hero?: boolean;
 }
 
-const { visual, detail = false } = Astro.props;
+const { visual, detail = false, hero = false } = Astro.props;
 ---
 <figure class:list={[
   'project-visual',
@@ -22,7 +23,7 @@ const { visual, detail = false } = Astro.props;
           alt={visual.alt}
           widths={[480, 800, visual.src.width]}
           sizes="(max-width: 760px) 100vw, 640px"
-          loading="lazy"
+          loading={hero ? 'eager' : 'lazy'}
           decoding="async"
         />
       </div>

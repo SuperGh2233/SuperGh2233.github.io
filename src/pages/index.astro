@@ -5,7 +5,7 @@ import ProjectCard from '../components/ProjectCard.astro';
 import ProjectVisual from '../components/ProjectVisual.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import { getPublishedPosts } from '../lib/blog';
-import { getProjects, projectHref } from '../lib/projects';
+import { getProjects, projectDetailLabel, projectHref } from '../lib/projects';
 import profile from '../profile.json';
 
 const projects = await getProjects();
@@ -22,7 +22,7 @@ const latestPosts = (await getPublishedPosts()).slice(0, 5);
         <p class="hero-copy">{profile.summary}</p>
         <div class="hero-actions">
           <a class="button button-primary" href="/blog/">阅读文章 <span aria-hidden="true">→</span></a>
-          <a class="button" href="/projects/">查看项目案例 <span aria-hidden="true">→</span></a>
+          <a class="button" href="/projects/">浏览项目 <span aria-hidden="true">→</span></a>
           <a class="button" href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
         </div>
         <p class="hero-background">{profile.education}</p>
@@ -39,7 +39,9 @@ const latestPosts = (await getPublishedPosts()).slice(0, 5);
               {currentProject.highlights.map((highlight) => <li>{highlight}</li>)}
             </ul>
           )}
-          <a class="text-link" href={projectHref(spotlight)}>查看 {currentProject.title} 案例 <span aria-hidden="true">→</span></a>
+          <a class="text-link" href={projectHref(spotlight)} aria-label={projectDetailLabel(spotlight) + '：' + currentProject.title}>
+            {projectDetailLabel(spotlight)} <span aria-hidden="true">→</span>
+          </a>
         </aside>
       )}
     </div>

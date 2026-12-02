@@ -11,3 +11,11 @@ export async function getProjects() {
 export function projectHref(project: Project) {
   return `/projects/${project.id}/`;
 }
+
+export function hasProjectShowcase(project: Project) {
+  return project.id !== 'enterprise-rag';
+}
+
+export function projectDetailLabel(project: Project) {
+  return hasProjectShowcase(project) ? '项目介绍' : '查看案例';
+}
