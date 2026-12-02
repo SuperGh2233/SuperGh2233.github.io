@@ -1,15 +1,16 @@
 ---
 title: "Skill 写好了，Agent 为什么没用上？"
-description: "用 Maven 测试验证说明怎样写 Skill 的触发描述和踩坑记录，以及如何区分已发现、已加载和任务成功。"
+description: "用一个 Maven 测试 Skill 演示怎样编写触发描述和验收条件，并从索引、信任状态和测试汇总定位漏触发或漏跑测试。"
 pubDate: 2026-12-02
 tags: ["Agent Runtime", "Agent Skills"]
 relatedProject: hao-cli
 draft: false
 ---
+import ArticleAside from '../../components/ArticleAside.astro';
 
-我想让 Hao CLI 改完 Java 代码后，能说明自己到底跑了哪些测试。仓库里有一个容易踩的坑。直接运行 `mvn test` 可能因为项目的默认配置跳过测试，进程仍然正常退出。如果我把 Skill 描述写成「提供代码质量帮助」，模型在收到「改完帮我验一下」时很难判断这份说明有什么用。
+我给 Hao CLI 写了一个验证场景。用户说「改完帮我验一下」，助手需要挑出相关 Maven 用例，并确认测试真的跑了。描述只写「提供代码质量帮助」，模型就很难在这句话和验证流程之间建立联系。
 
-我把这个问题拆成三步。先确认 Skill 在索引里，然后看模型有没有加载它，最后检查它有没有跑出可信的测试结果。每一步都能单独出错。[Hao CLI 的项目测试约定](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/AGENTS.md)
+**把触发场景写进描述，把验收条件写进正文。** 这两个地方分别决定模型什么时候找到 Skill，以及找到之后怎么用。
 
 ## Description 写给发现阶段
 
@@ -34,7 +35,11 @@ description: 在 Hao CLI 仓库修改 Java 代码后使用。运行相关 Maven 
 mvn test -Dtest=PromptAssemblerTest -DskipTests=false
 ```
 
-验收时核对 Maven 的测试汇总。至少应看到实际执行的用例，失败和错误数都是零。如果控制台显示跳过测试，记录原因并报告实际执行数。如果改动删除、移动或重命名了 Java 类，先清理旧产物再验证，避免 `target/` 中留下的旧类影响按类名查找的测试。
+<ArticleAside kind="note" title="测试是否执行，看汇总里的用例数">
+  实际执行数应大于零，失败和错误数应为零。进程成功退出时，也要检查测试是否被跳过。
+</ArticleAside>
+
+如果改动删除、移动或重命名了 Java 类，先清理旧产物，避免 `target/` 中的旧类影响按类名查找的测试。[Hao CLI 的项目测试约定](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/AGENTS.md)
 
 这两条都比「请认真验证」具体。默认跳过是项目配置带来的坑，清理旧产物有一个明确的生效条件。更长的测试矩阵可以放进 `references/`，正文只留取用条件和路径。遇到新问题时，我会先把触发条件和可观察的异常写进这一节，再判断它是否适合推广给整支团队。
 
@@ -46,11 +51,11 @@ mvn test -Dtest=PromptAssemblerTest -DskipTests=false
 
 ## 我会怎样检查一个 Skill
 
-| 检查阶段 | 可观察的证据 |
+| 症状 | 先查什么 |
 |---|---|
-| 发现 | 索引里有目标 Skill 的名字和描述 |
-| 选择 | 改动 Java 的任务调用了这个 Skill，纯文案任务没有误触发 |
-| 加载 | 允许加载的正文进入下一次模型请求 |
-| 验收 | Agent 报告实际运行的测试与结果，能识别跳过或失败 |
+| 索引里找不到 Skill | 检查目录、`SKILL.md` 的元数据和启用状态 |
+| 索引里有，模型没调用 | 对照用户原话，检查描述有没有写触发条件 |
+| 工具读到了正文，下一轮没采用 | 检查项目 Skill 的信任状态 |
+| 命令成功退出，测试却被跳过 | 检查 `-DskipTests=false` 和实际执行数 |
 
 两条测试输入就能起步。第一条说「改了 PromptAssembler，帮我确认测试真的跑了」，第二条说「帮我润色项目简介」。第一条看测试证据，第二条看是否误触发。真实模型上的触发率和成本还需要单独测量。加载链路本身的设计可以接着看[渐进式上下文加载](/blog/haocli-progressive-loading/)。

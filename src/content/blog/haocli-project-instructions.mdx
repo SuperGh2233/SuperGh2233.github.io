@@ -1,15 +1,16 @@
 ---
 title: "三个编码助手，怎么共用一份项目规则？"
-description: "用 Hao CLI 仓库里的真实约定说明怎样维护 AGENTS.md，以及为 Claude Code 和 Hao CLI 保留各自的入口。"
+description: "用 Hao CLI 仓库的 Maven 测试约定说明如何让三个编码助手共用 AGENTS.md，以及怎样核对根规则和模块规则的加载时机。"
 pubDate: 2026-12-02
 tags: ["Agent Runtime", "上下文工程"]
 relatedProject: hao-cli
 draft: false
 ---
+import ArticleAside from '../../components/ArticleAside.astro';
 
-Hao CLI 的 Maven 配置默认跳过测试。一个编码助手改完 Java 后直接跑 `mvn test`，退出码是零，报告里却可能一条用例都没有。最该长期写下来的规则很短。运行针对性测试时显式传 `-DskipTests=false`，再核对实际执行数。这条规则在 Codex、Claude Code 或 Hao CLI 里都一样有用。
+在 Hao CLI 仓库，`mvn test` 可能以零退出码结束，实际却跳过了测试。运行时显式传 `-DskipTests=false` 并核对用例数。这条规则对仓库里的三个编码助手都适用。
 
-这个仓库会用几个编码助手一起维护。我把共用约定集中写在根目录 `AGENTS.md`，在另外两个入口引用它。换工具时只需要改一次规则，工具各自的操作细节仍能留在自己的文件里。[Hao CLI 的 AGENTS.md](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/AGENTS.md)
+我把共用约定集中在 **`AGENTS.md`**。Claude Code 和 Hao CLI 各自的入口引用同一份文件。以后修改验证命令只需要改一处。[Hao CLI 的 AGENTS.md](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/AGENTS.md)
 
 ## 一份共享规则，三个入口
 
@@ -41,7 +42,11 @@ Claude Code 的导入语法和 Codex 的指令发现顺序有各自的公开文�
 
 Hao CLI 本地开发分支会在内置文件读写工具**成功返回后**查找相关目录的 `HAO.md`，从外层目录到文件所在目录加载。已在当前会话视图里的同一文件会去重。如果压缩移除了那条消息，后续触达目录时还可以重新加载。
 
-这里有一个会影响工作顺序的细节。第一次 `write_file` 成功返回后，模块规则才可能进入下一次请求。需要在第一次修改就遵守的规则，我会让助手先读目标模块的 `HAO.md`，或把最重要的要求放进根规则。目录规则互相冲突时，我会先改清适用范围，比如写明「这条约定只适用于 `demo/` 下的独立示例」。如果某个操作必须被拒绝，实际限制应落到工具检查或构建验证里。
+<ArticleAside kind="tip" title="第一次修改前先读模块规则">
+  如果首次操作就是 <code>write_file</code>，模块的 <code>HAO.md</code> 可能要等写入完成后才进入上下文。事前必须遵守的要求可以放到根规则里，或者在修改前显式读取。
+</ArticleAside>
+
+目录规则互相冲突时，我会先明确各自的范围，例如「这条约定只适用于 `demo/` 下的独立示例」。需要强制执行的限制应由工具检查或构建验证处理。
 
 ## 用任务检查规则有没有生效
 

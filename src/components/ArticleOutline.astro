@@ -1,0 +1,25 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+---
+<nav aria-label="文章章节">
+  <ol>
+    {headings.map(({ slug, text, depth }) => (
+      <li class:list={[depth === 3 && 'outline-subsection']}>
+        <a href={`#${slug}`}>{text}</a>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  ol { display: grid; gap: 6px; margin-top: 8px; color: var(--muted); }
+  a { display: block; overflow-wrap: anywhere; line-height: 1.45; }
+  a:hover, a:focus-visible { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .outline-subsection { padding-inline-start: .9em; }
+</style>

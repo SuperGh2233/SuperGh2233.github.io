@@ -2,6 +2,7 @@
 import type { InferGetStaticPropsType } from 'astro';
 import { getEntry, render } from 'astro:content';
 import ArticleCard from '../../components/ArticleCard.astro';
+import ArticleOutline from '../../components/ArticleOutline.astro';
 import PostMeta from '../../components/PostMeta.astro';
 import { getPublishedPosts, postHref } from '../../lib/blog';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -40,89 +41,96 @@ const project = relatedProject ? await getEntry(relatedProject) : undefined;
   description={description}
   article={{ publishedTime: pubDate, modifiedTime: updatedDate, tags }}
 >
-  <section class="page-hero">
-    <div class="container">
+  <article class:list={['container', 'article-layout', showOutline && 'article-layout-with-outline']}>
+    <header class="article-header">
       <a class="text-link" href="/blog/"><span aria-hidden="true">←</span> 返回文章列表</a>
       <h1>{title}</h1>
       <p>{description}</p>
       <PostMeta post={post} showUpdated />
-    </div>
-  </section>
-  <article class="section">
-    <div class:list={['container', 'article-layout', showOutline && 'article-layout-with-outline']}>
-      {showOutline && (
-        <details class="article-outline" open>
+    </header>
+    {showOutline && (
+      <>
+        <aside class="article-outline">
+          <p>本页目录</p>
+          <ArticleOutline headings={outline} />
+        </aside>
+        <details class="article-outline-mobile">
           <summary>本页目录</summary>
-          <nav aria-label="文章章节">
-            <ol>
-              {outline.map(({ slug, text, depth }) => (
-                <li class:list={[depth === 3 && 'outline-subsection']}>
-                  <a href={`#${slug}`}>{text}</a>
-                </li>
-              ))}
-            </ol>
-          </nav>
+          <ArticleOutline headings={outline} />
         </details>
+      </>
+    )}
+
+    <div class="article-body">
+      <div class="prose">
+        <Content />
+      </div>
+
+      {project && (
+        <section class="article-followup" aria-labelledby="related-project-heading">
+          <h2 id="related-project-heading">关联项目</h2>
+          <p>{project.data.title}</p>
+          <div class="article-project-links">
+            <a class="text-link" href={projectHref(project)}>查看案例 <span aria-hidden="true">→</span></a>
+            {project.data.repo && (
+              <a class="text-link" href={project.data.repo} target="_blank" rel="noreferrer">查看源码 <span aria-hidden="true">↗</span></a>
+            )}
+          </div>
+        </section>
       )}
 
-      <div class="article-body">
-        <div class="prose">
-          <Content />
-        </div>
+      {(newer || older) && (
+        <nav class="post-pager" aria-label="上一篇和下一篇">
+          {older ? (
+            <a href={postHref(older)} rel="prev"><span>上一篇</span>{older.data.title}</a>
+          ) : <span />}
+          {newer && (
+            <a href={postHref(newer)} rel="next"><span>下一篇</span>{newer.data.title}</a>
+          )}
+        </nav>
+      )}
 
-        {project && (
-          <section class="article-followup" aria-labelledby="related-project-heading">
-            <h2 id="related-project-heading">关联项目</h2>
-            <p>{project.data.title}</p>
-            <div class="article-project-links">
-              <a class="text-link" href={projectHref(project)}>查看案例 <span aria-hidden="true">→</span></a>
-              {project.data.repo && (
-                <a class="text-link" href={project.data.repo} target="_blank" rel="noreferrer">查看源码 <span aria-hidden="true">↗</span></a>
-              )}
-            </div>
-          </section>
-        )}
-
-        {(newer || older) && (
-          <nav class="post-pager" aria-label="上一篇和下一篇">
-            {older ? (
-              <a href={postHref(older)} rel="prev"><span>上一篇</span>{older.data.title}</a>
-            ) : <span />}
-            {newer && (
-              <a href={postHref(newer)} rel="next"><span>下一篇</span>{newer.data.title}</a>
-            )}
-          </nav>
-        )}
-
-        {relatedPosts.length > 0 && (
-          <section class="article-followup" aria-labelledby="related-posts-heading">
-            <h2 id="related-posts-heading">继续阅读</h2>
-            <div class="article-list">
-              {relatedPosts.map((relatedPost) => <ArticleCard post={relatedPost} />)}
-            </div>
-          </section>
-        )}
-      </div>
+      {relatedPosts.length > 0 && (
+        <section class="article-followup" aria-labelledby="related-posts-heading">
+          <h2 id="related-posts-heading">继续阅读</h2>
+          <div class="article-list">
+            {relatedPosts.map((relatedPost) => <ArticleCard post={relatedPost} />)}
+          </div>
+        </section>
+      )}
     </div>
   </article>
 </BaseLayout>
 
 <style>
-  .article-layout { max-width: 760px; }
+  .article-layout { max-width: 720px; padding-block: clamp(26px, 4vw, 46px) 64px; }
+  .article-header { padding-bottom: 22px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+  .article-header h1 {
+    margin: 10px 0 8px;
+    font-size: clamp(29px, 4vw, 44px);
+    font-weight: 750;
+    line-height: 1.24;
+    letter-spacing: -.025em;
+    text-wrap: balance;
+  }
+  .article-header p { margin-bottom: 12px; color: var(--muted); line-height: 1.65; }
   .article-body { min-width: 0; }
-  .article-body :global(h3[id]) { scroll-margin-top: 128px; }
-  .article-outline {
-    margin-bottom: 28px;
-    padding: 14px 18px;
+  .prose { font-size: clamp(16px, 1.4vw, 17px); color: var(--ink-soft); }
+  .prose > :global(h2) { margin-top: 1.65em; font-size: clamp(25px, 3vw, 32px); line-height: 1.3; }
+  .prose > :global(h3) { margin-top: 1.5em; font-size: clamp(20px, 2.3vw, 23px); line-height: 1.4; }
+  .prose > :global(:is(h2, h3):first-child) { margin-top: 0; }
+  .prose :global(:is(p, li)) { line-height: 1.85; }
+  .prose :global(:is(h2, h3)[id]) { scroll-margin-top: 96px; }
+  .prose :global(table) { overflow-wrap: anywhere; }
+  .article-outline { display: none; }
+  .article-outline-mobile {
+    margin-bottom: 22px;
+    padding: 8px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
+    border-radius: 8px;
     font-size: 14px;
   }
-  .article-outline summary { font-weight: 650; cursor: pointer; }
-  .article-outline ol { display: grid; gap: 8px; margin: 10px 0 0; color: var(--muted); }
-  .article-outline a { display: block; overflow-wrap: anywhere; }
-  .outline-subsection { padding-inline-start: 1em; }
+  .article-outline-mobile summary { font-weight: 650; cursor: pointer; }
   .article-followup { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line); }
   .article-followup h2 { margin-bottom: 12px; font-size: 20px; font-weight: 700; }
   .article-followup p { font-weight: 600; }
@@ -136,25 +144,35 @@ const project = relatedProject ? await getEntry(relatedProject) : undefined;
   .post-pager a[rel="next"] { text-align: end; grid-column: 2; }
   .post-pager span { color: var(--muted); font-size: 12px; font-weight: 500; }
   @media (max-width: 560px) {
+    .article-layout { padding-top: 20px; }
+    .article-header { padding-bottom: 16px; margin-bottom: 16px; }
+    .article-header h1 { font-size: clamp(27px, 6.8vw, 33px); }
+    .article-outline-mobile { margin-bottom: 16px; }
     .post-pager { grid-template-columns: 1fr; }
     .post-pager a[rel="next"] { grid-column: auto; }
   }
   @media (min-width: 1000px) {
     .article-layout-with-outline {
       display: grid;
-      grid-template-columns: minmax(0, 760px) minmax(160px, 1fr);
+      grid-template-columns: minmax(0, 720px) minmax(170px, 224px);
       align-items: start;
-      gap: clamp(28px, 4vw, 54px);
-      max-width: 1080px;
+      column-gap: clamp(28px, 4vw, 52px);
+      max-width: 996px;
     }
-    .article-layout-with-outline .article-body { grid-area: 1 / 1; }
+    .article-layout-with-outline .article-header { grid-area: 1 / 1; }
+    .article-layout-with-outline .article-body { grid-area: 2 / 1; }
+    .article-outline-mobile { display: none; }
     .article-outline {
-      grid-area: 1 / 2;
+      display: block;
+      grid-area: 1 / 2 / span 2;
       position: sticky;
-      top: 96px;
-      max-height: calc(100vh - 116px);
+      top: 94px;
+      max-height: calc(100dvh - 110px);
       overflow-y: auto;
-      margin-bottom: 0;
+      border-inline-start: 1px solid var(--line);
+      padding-inline: 16px 4px;
+      font-size: 14px;
     }
+    .article-outline p { font-weight: 650; }
   }
 </style>

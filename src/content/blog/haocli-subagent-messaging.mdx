@@ -1,6 +1,6 @@
 ---
 title: "子 Agent 跑完了，还能追问吗？"
-description: "从后台调研到完成后恢复，拆解 Hao CLI 父子 Agent 的上下文隔离、消息投递和结果回传。"
+description: "用一个补查日志的例子，说明 Hao CLI 怎样给运行中的子 Agent 投递消息、恢复已完成的任务，以及在哪里核对结果。"
 pubDate: 2026-12-02
 tags: ["Agent Runtime", "Multi-Agent"]
 relatedProject: hao-cli
@@ -8,9 +8,9 @@ draft: false
 ---
 import Mermaid from '../../components/Mermaid.astro';
 
-假设我要检查一次 Maven 打包，先派两个只读子 Agent，一个查测试为何被跳过，一个查启动脚本最后用了哪个 jar。后者交了结论，我才发现还需要知道命令行参数会不会覆盖默认路径。重新派一个子 Agent 没什么问题，但它可能要再读一次启动脚本。把补充问题发给刚查完的那个，就可以沿着已有的文件和调用关系继续找。
+假设一个只读子 Agent 刚查明日志存在哪里，我想追问：「退出并重新打开会话，还能读到这份日志吗？」这个问题沿用了它刚读过的代码。
 
-这正是我做 Hao CLI 子 Agent 时关心的事。并行只是其中一项能力，任务结束、追问和结果回到主会话各有不同的状态。下文的 Hao CLI 行为来自本地开发分支 `feat/experience-memory`，示例是用来解释调用顺序的。
+Hao CLI 的开发分支 `feat/experience-memory` 可以**用原任务 ID 发出追问**。子任务还在运行时，消息进收件箱。子任务已完成且可以恢复时，带着旧对话继续查。
 
 ## 先确定子 Agent 拿到什么
 
@@ -22,7 +22,10 @@ Hao CLI 的子 Agent 用独立对话执行父 Agent 交给它的任务。角色�
 
 后台启动时，父 Agent 先拿到任务 ID，可以继续处理其它工作。子任务完成后，系统把通知交给父 Agent。如果通知到得比较晚，下一轮仍有机会读取。
 
-父 Agent 用 `send_message` 追加要求时，运行时会根据目标任务的状态决定怎样处理。运行中的子 Agent 在下一次模型请求前读到收件箱里的内容。已完成的子 Agent 如果在允许恢复的范围内，可以带着原对话接着处理补充问题。这次恢复的结果通过 `send_message` 的调用返回，避免同一个结果又作为通知出现一次。
+父 Agent 用 `send_message` 追加要求时，运行时根据任务状态处理。
+
+- **还在运行。** 新消息排队，子 Agent 在下次模型请求前读取。
+- **已完成且可以恢复。** 子 Agent 带着原对话继续查。这次结果由 `send_message` 返回一次。
 
 <Mermaid label="父 Agent 向子 Agent 补发消息" chart={`sequenceDiagram
   participant P as 父 Agent
@@ -52,5 +55,7 @@ Hao CLI 的子 Agent 用独立对话执行父 Agent 交给它的任务。角色�
 Claude Code 的公开文档说明了 Fork 的上下文与缓存复用，以及 Agent Teams 的通信和任务分配方式。Hao CLI 这里展示的是父子消息投递和结束后恢复。评估这条路径时，我会先看有没有减少重复读取，补充问题发出后是否能拿到对应证据。等问题真的需要成员之间协调，再为团队模式测量通信开销。[Claude Code 子 Agent 与 Fork](https://code.claude.com/docs/en/sub-agents) · [Claude Code Agent Teams](https://code.claude.com/docs/en/agent-teams)
 
 ## 我会从哪些用例查起
+
+发了追问却没看到结果时，先核对目标任务状态。如果它仍在运行，检查它是否已经发出下一次模型请求。如果它已结束，检查恢复是否达到次数上限。
 
 本地分支的 `BackgroundSubAgentTest` 可以用来查看投递发生在哪个请求边界，`ParallelSubAgentTest` 检查只读任务是否真正重叠执行，以及某个任务失败时其他任务能否继续。并发结果最容易在边界处出错。我先看一个运行中的子 Agent 和一个刚结束的子 Agent 分别怎么响应，再看主会话有没有重复收到结果。

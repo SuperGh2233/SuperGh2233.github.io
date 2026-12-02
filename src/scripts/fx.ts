@@ -23,7 +23,7 @@ onScroll();
 // 2. 滚动揭示（同组元素错峰入场）
 if (!reduce && 'IntersectionObserver' in window) {
   const groups = document.querySelectorAll<HTMLElement>(
-    '.article-list, .project-grid, .archive-year, .tag-cloud, .section-heading, .case-overview, .prose',
+    '.article-list, .project-grid, .archive-year, .tag-cloud, .section-heading, .case-overview, .prose:not(.article-body > .prose)',
   );
   const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {

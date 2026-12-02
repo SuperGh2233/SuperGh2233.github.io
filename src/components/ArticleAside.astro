@@ -1,0 +1,33 @@
+---
+interface Props {
+  kind?: 'note' | 'tip' | 'caution';
+  title?: string;
+}
+
+const { kind = 'note', title } = Astro.props;
+const labels = { note: '说明', tip: '提示', caution: '注意' };
+---
+
+<aside class="article-aside" data-kind={kind} aria-label={title ?? labels[kind]}>
+  <p class="aside-title">{title ?? labels[kind]}</p>
+  <div><slot /></div>
+</aside>
+
+<style>
+  .article-aside {
+    border-inline-start: 3px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--surface-soft);
+    padding: 12px 16px;
+  }
+  .article-aside[data-kind="tip"] {
+    border-inline-start-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .article-aside[data-kind="caution"] {
+    border-inline-start-color: light-dark(#946200, #e2b457);
+    background: light-dark(#fff4de, #2b2316);
+  }
+  .aside-title { margin-bottom: 4px; color: var(--ink); font-weight: 700; }
+  .article-aside div > :global(* + *) { margin-top: .5em; }
+</style>
