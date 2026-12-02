@@ -1,0 +1,48 @@
+---
+title: "三个编码助手，怎么共用一份项目规则？"
+description: "用 Hao CLI 仓库里的真实约定说明怎样维护 AGENTS.md，以及为 Claude Code 和 Hao CLI 保留各自的入口。"
+pubDate: 2026-12-02
+tags: ["Agent Runtime", "上下文工程"]
+relatedProject: hao-cli
+draft: false
+---
+
+Hao CLI 的 Maven 配置默认跳过测试。一个编码助手改完 Java 后直接跑 `mvn test`，退出码是零，报告里却可能一条用例都没有。最该长期写下来的规则很短。运行针对性测试时显式传 `-DskipTests=false`，再核对实际执行数。这条规则在 Codex、Claude Code 或 Hao CLI 里都一样有用。
+
+这个仓库会用几个编码助手一起维护。我把共用约定集中写在根目录 `AGENTS.md`，在另外两个入口引用它。换工具时只需要改一次规则，工具各自的操作细节仍能留在自己的文件里。[Hao CLI 的 AGENTS.md](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/AGENTS.md)
+
+## 一份共享规则，三个入口
+
+| 使用的工具 | 仓库里的入口 | 如何拿到共用规则 |
+|---|---|---|
+| Codex | `AGENTS.md` | 读取项目指令 |
+| Claude Code | `CLAUDE.md` | 用 `@AGENTS.md` 导入 |
+| Hao CLI | `HAO.md` | 用 `@AGENTS.md` 导入 |
+
+Claude Code 的导入语法和 Codex 的指令发现顺序有各自的公开文档。Hao CLI 的导入由项目规则加载器处理，使用受限的相对路径。配置顺序和长度预算也是各自实现的细节。这个做法共用的是规则正文，所以需要到每个工具里确认共用段落确实被读到了。[Claude Code 项目记忆](https://code.claude.com/docs/en/memory) · [Codex 自定义指令](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [Hao CLI 项目规则加载器](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/src/main/java/com/haocli/prompt/ProjectMemoryLoader.java)
+
+`HAO.md` 里还有一条只对 Hao CLI 自己适用的提醒。用 Hao CLI 改 Hao CLI 时，当前进程跑的仍是旧 jar。要确认启动后的新行为，需要重新打包并重启。这样一条和当前工具有关的提示，放在它自己的入口就够了。[仓库的 HAO.md](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/HAO.md)
+
+## 根规则应该怎么写
+
+我会把高频命令和容易搞错的仓库约束写在根文件里。以 Maven 为例，写「修改 Java 后请认真测试」很难检查。写出命令和预期，就能从测试汇总判断有没有执行。
+
+```markdown
+## Java 改动的验证
+
+- 在仓库根目录运行相关 Maven 用例，显式加 `-DskipTests=false`。
+- 查看测试汇总，记录测试执行数、失败数和错误数。
+- 删除、移动或重命名 Java 类后，先清理旧构建产物再跑测试。
+```
+
+其它内容按用途放。完整的模块说明留在项目文档。某种发布流程的详细步骤可以写成按需加载的 Skill。只适用于一次任务的限制放在当次请求里。新增规则之前，我通常先找一条已经存在的近似规则，改成一个更容易验证的版本。
+
+## 子目录里的规则什么时候生效
+
+Hao CLI 本地开发分支会在内置文件读写工具**成功返回后**查找相关目录的 `HAO.md`，从外层目录到文件所在目录加载。已在当前会话视图里的同一文件会去重。如果压缩移除了那条消息，后续触达目录时还可以重新加载。
+
+这里有一个会影响工作顺序的细节。第一次 `write_file` 成功返回后，模块规则才可能进入下一次请求。需要在第一次修改就遵守的规则，我会让助手先读目标模块的 `HAO.md`，或把最重要的要求放进根规则。目录规则互相冲突时，我会先改清适用范围，比如写明「这条约定只适用于 `demo/` 下的独立示例」。如果某个操作必须被拒绝，实际限制应落到工具检查或构建验证里。
+
+## 用任务检查规则有没有生效
+
+我会在新会话里做三组检查。纯文案任务能读取共用约定。修改普通 Java 代码时，助手会给出带参数的 Maven 验证并报告执行数。在有专属规则的模块里，第一次修改前先读到模块规则。三组用例分别检查入口、约定和加载时机。涉及长度预算时，再给根文件加一段可识别的末尾内容，验证模型收到的是正文还是可按位置取回的目录。[项目规则加载测试](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/src/test/java/com/haocli/prompt/ProjectMemoryLoaderTest.java) · [Hao CLI 的规则预算与回读](/blog/haocli-progressive-loading/)

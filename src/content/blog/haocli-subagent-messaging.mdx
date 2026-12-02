@@ -1,0 +1,56 @@
+---
+title: "子 Agent 跑完了，还能追问吗？"
+description: "从后台调研到完成后恢复，拆解 Hao CLI 父子 Agent 的上下文隔离、消息投递和结果回传。"
+pubDate: 2026-12-02
+tags: ["Agent Runtime", "Multi-Agent"]
+relatedProject: hao-cli
+draft: false
+---
+import Mermaid from '../../components/Mermaid.astro';
+
+假设我要检查一次 Maven 打包，先派两个只读子 Agent，一个查测试为何被跳过，一个查启动脚本最后用了哪个 jar。后者交了结论，我才发现还需要知道命令行参数会不会覆盖默认路径。重新派一个子 Agent 没什么问题，但它可能要再读一次启动脚本。把补充问题发给刚查完的那个，就可以沿着已有的文件和调用关系继续找。
+
+这正是我做 Hao CLI 子 Agent 时关心的事。并行只是其中一项能力，任务结束、追问和结果回到主会话各有不同的状态。下文的 Hao CLI 行为来自本地开发分支 `feat/experience-memory`，示例是用来解释调用顺序的。
+
+## 先确定子 Agent 拿到什么
+
+Hao CLI 的子 Agent 用独立对话执行父 Agent 交给它的任务。角色定义决定它有哪些工具。后台执行只放行只读角色，同一批符合条件的只读探索可以并发，涉及写入的角色留在串行路径。这样，多个探索任务能同时读同一份代码，主 Agent 仍可以集中核对证据和决定接下来的修改。
+
+上下文隔离解决的是主会话的长度和信息来源。文件操作权限还要靠工具集合以及执行时的检查。让两个模型在不同窗口里思考，并不会自动让它们操作两份独立的文件。碰到需要并行修改的任务，我会先划清文件范围，或者先准备独立的工作树，再谈怎么合并结果。
+
+## 运行中投递，完成后恢复
+
+后台启动时，父 Agent 先拿到任务 ID，可以继续处理其它工作。子任务完成后，系统把通知交给父 Agent。如果通知到得比较晚，下一轮仍有机会读取。
+
+父 Agent 用 `send_message` 追加要求时，运行时会根据目标任务的状态决定怎样处理。运行中的子 Agent 在下一次模型请求前读到收件箱里的内容。已完成的子 Agent 如果在允许恢复的范围内，可以带着原对话接着处理补充问题。这次恢复的结果通过 `send_message` 的调用返回，避免同一个结果又作为通知出现一次。
+
+<Mermaid label="父 Agent 向子 Agent 补发消息" chart={`sequenceDiagram
+  participant P as 父 Agent
+  participant R as 任务登记
+  participant C as 子 Agent
+  P->>R: send_message 追加要求
+  alt 子任务仍在运行
+    R->>R: 保存到收件箱
+    R-->>P: 已排队
+    C->>R: 下一次请求前收取
+    C-->>P: 完成后通知
+  else 子任务已完成且可恢复
+    R->>C: 恢复对话并传入新问题
+    C-->>P: 同步返回补充结果
+  end`} />
+
+我用任务 ID 跟踪的是同一个任务，追问保留的是它读过的上下文。如果新问题转向另一个模块，而且之前的对话用不到，重新派发会更容易给清楚的范围。Hao CLI 的测试覆盖了运行中投递、完成后恢复和恢复次数上限。测试使用固定的模型响应来核对消息是否抵达，以及抵达的是哪一次调用。
+
+## Claude Code 的三种场景怎么参考
+
+| 形式 | 什么时候有用 |
+|---|---|
+| 普通子 Agent | 边界清晰的调研任务，只需要带回结论和证据 |
+| Fork 子 Agent | 旁路任务依赖主会话已经积累的大量背景，希望复用相同的上下文前缀 |
+| Agent Teams | 多个独立会话需要直接交流，并通过共享任务列表分配工作 |
+
+Claude Code 的公开文档说明了 Fork 的上下文与缓存复用，以及 Agent Teams 的通信和任务分配方式。Hao CLI 这里展示的是父子消息投递和结束后恢复。评估这条路径时，我会先看有没有减少重复读取，补充问题发出后是否能拿到对应证据。等问题真的需要成员之间协调，再为团队模式测量通信开销。[Claude Code 子 Agent 与 Fork](https://code.claude.com/docs/en/sub-agents) · [Claude Code Agent Teams](https://code.claude.com/docs/en/agent-teams)
+
+## 我会从哪些用例查起
+
+本地分支的 `BackgroundSubAgentTest` 可以用来查看投递发生在哪个请求边界，`ParallelSubAgentTest` 检查只读任务是否真正重叠执行，以及某个任务失败时其他任务能否继续。并发结果最容易在边界处出错。我先看一个运行中的子 Agent 和一个刚结束的子 Agent 分别怎么响应，再看主会话有没有重复收到结果。

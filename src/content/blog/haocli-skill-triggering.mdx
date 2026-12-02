@@ -1,0 +1,56 @@
+---
+title: "Skill 写好了，Agent 为什么没用上？"
+description: "用 Maven 测试验证说明怎样写 Skill 的触发描述和踩坑记录，以及如何区分已发现、已加载和任务成功。"
+pubDate: 2026-12-02
+tags: ["Agent Runtime", "Agent Skills"]
+relatedProject: hao-cli
+draft: false
+---
+
+我想让 Hao CLI 改完 Java 代码后，能说明自己到底跑了哪些测试。仓库里有一个容易踩的坑。直接运行 `mvn test` 可能因为项目的默认配置跳过测试，进程仍然正常退出。如果我把 Skill 描述写成「提供代码质量帮助」，模型在收到「改完帮我验一下」时很难判断这份说明有什么用。
+
+我把这个问题拆成三步。先确认 Skill 在索引里，然后看模型有没有加载它，最后检查它有没有跑出可信的测试结果。每一步都能单独出错。[Hao CLI 的项目测试约定](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/AGENTS.md)
+
+## Description 写给发现阶段
+
+Agent Skills 规范用 `SKILL.md` 保存元数据和操作说明。模型先看到名字和描述，选中后才读正文，详细资料再按需读取。用在发现阶段的描述需要包含用户可能怎么提问，以及什么情况下值得调用。[Agent Skills 规范](https://agentskills.io/specification#progressive-disclosure)
+
+下面是一份针对 Hao CLI 仓库的验证 Skill 示例。它覆盖「改完帮我验一下」「确认测试确实跑了」这类任务，同时限定了 Maven 和本仓库两个条件。
+
+```yaml
+---
+name: verify-haocli-java
+description: 在 Hao CLI 仓库修改 Java 代码后使用。运行相关 Maven 测试并核对实际执行数，也用于排查构建成功但测试被跳过的情况。
+---
+```
+
+这里的描述回答了「什么时候用」。具体选哪个测试、读哪一行输出，放在正文。这样修改验证步骤时，只要触发条件没变，索引也可以保持稳定。
+
+## 正文留下真正会踩的坑
+
+验证 Skill 可以按变更范围选相邻测试，再运行目标用例。下面的命令适用于在 Hao CLI 仓库根目录，用 Maven 运行提示词装配相关的单元测试。
+
+```bash
+mvn test -Dtest=PromptAssemblerTest -DskipTests=false
+```
+
+验收时核对 Maven 的测试汇总。至少应看到实际执行的用例，失败和错误数都是零。如果控制台显示跳过测试，记录原因并报告实际执行数。如果改动删除、移动或重命名了 Java 类，先清理旧产物再验证，避免 `target/` 中留下的旧类影响按类名查找的测试。
+
+这两条都比「请认真验证」具体。默认跳过是项目配置带来的坑，清理旧产物有一个明确的生效条件。更长的测试矩阵可以放进 `references/`，正文只留取用条件和路径。遇到新问题时，我会先把触发条件和可观察的异常写进这一节，再判断它是否适合推广给整支团队。
+
+## 正文什么时候进入模型的上下文
+
+在 Hao CLI 中，调用 `load_skill` 后，获准作为指引加载的正文可以进入同一任务下一次模型请求。ReAct、Plan 和 Team Worker 的路径都有测试覆盖。正文还在当前视图里时会去重。压缩已经移走它时，可以重新加载。[同一轮加载的测试](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/src/test/java/com/haocli/agent/LoadSkillSameTurnTest.java)
+
+项目 Skill 也有来源和信任状态。未获信任的正文留在标为不可信的工具输出内。信任关联到当前正文的内容，改了正文需要重新确认。即使加载成功，后续执行脚本时，工具仍按现行工具权限和路径限制检查。[Skill 加载与信任的测试](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/src/test/java/com/haocli/skill/LoadSkillToolTest.java)
+
+## 我会怎样检查一个 Skill
+
+| 检查阶段 | 可观察的证据 |
+|---|---|
+| 发现 | 索引里有目标 Skill 的名字和描述 |
+| 选择 | 改动 Java 的任务调用了这个 Skill，纯文案任务没有误触发 |
+| 加载 | 允许加载的正文进入下一次模型请求 |
+| 验收 | Agent 报告实际运行的测试与结果，能识别跳过或失败 |
+
+两条测试输入就能起步。第一条说「改了 PromptAssembler，帮我确认测试真的跑了」，第二条说「帮我润色项目简介」。第一条看测试证据，第二条看是否误触发。真实模型上的触发率和成本还需要单独测量。加载链路本身的设计可以接着看[渐进式上下文加载](/blog/haocli-progressive-loading/)。
