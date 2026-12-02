@@ -1,6 +1,6 @@
 ---
 import ProjectVisual from './ProjectVisual.astro';
-import { projectDetailLabel, projectHref, type Project } from '../lib/projects';
+import { hasProjectShowcase, projectDetailLabel, projectHref, type Project } from '../lib/projects';
 
 interface Props {
   project: Project;
@@ -12,12 +12,13 @@ const { title, description, status, tags, repo, inProgress, visual, proof } = pr
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
 const detailHref = projectHref(project);
 const detailLabel = projectDetailLabel(project);
+const showcase = hasProjectShowcase(project);
 ---
 <article class:list={['project-card', lead && 'project-card-lead', lead && visual && 'project-card-split']}>
   {visual && <ProjectVisual visual={visual} />}
   <div class="project-card-content">
     <span class:list={['status', inProgress && 'status-blue']}>{status}</span>
-    <Heading>{title}</Heading>
+    <Heading>{showcase ? <a href={detailHref}>{title}</a> : title}</Heading>
     <p>{description}</p>
     {proof && <p class="project-proof">{proof}</p>}
     {tags.length > 0 && (
@@ -26,7 +27,9 @@ const detailLabel = projectDetailLabel(project);
       </div>
     )}
     <div class="project-actions">
-      <a class="text-link" href={detailHref} aria-label={detailLabel + '：' + title}>{detailLabel} <span aria-hidden="true">→</span></a>
+      <a class={showcase ? 'button button-primary' : 'text-link'} href={detailHref} aria-label={detailLabel + '：' + title}>
+        {detailLabel} <span aria-hidden="true">→</span>
+      </a>
       {repo && <a class="text-link" href={repo} aria-label={'GitHub 仓库：' + title} target="_blank" rel="noreferrer">GitHub 仓库 <span aria-hidden="true">↗</span></a>}
     </div>
   </div>

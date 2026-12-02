@@ -32,14 +32,14 @@ const latestPosts = (await getPublishedPosts()).slice(0, 5);
         <aside class="current-project" aria-labelledby="current-project-title">
           {currentProject.visual && <ProjectVisual visual={currentProject.visual} />}
           <p class:list={['status', currentProject.inProgress && 'status-blue']}>{currentProject.status}</p>
-          <h2 id="current-project-title">{currentProject.title}</h2>
+          <h2 id="current-project-title"><a href={projectHref(spotlight)}>{currentProject.title}</a></h2>
           <p>{currentProject.description}</p>
           {currentProject.highlights.length > 0 && (
             <ul class="current-project-topics">
               {currentProject.highlights.map((highlight) => <li>{highlight}</li>)}
             </ul>
           )}
-          <a class="text-link" href={projectHref(spotlight)} aria-label={projectDetailLabel(spotlight) + '：' + currentProject.title}>
+          <a class="button button-primary" href={projectHref(spotlight)} aria-label={projectDetailLabel(spotlight) + '：' + currentProject.title}>
             {projectDetailLabel(spotlight)} <span aria-hidden="true">→</span>
           </a>
         </aside>
