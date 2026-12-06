@@ -23,7 +23,7 @@ onScroll();
 // 2. 滚动揭示（同组元素错峰入场）
 if (!reduce && 'IntersectionObserver' in window) {
   const groups = document.querySelectorAll<HTMLElement>(
-    '.article-list, .project-grid, .archive-year, .tag-cloud, .section-heading, .case-overview, .prose:not(.article-body > .prose)',
+    '.article-list, .project-grid, .archive-year, .tag-cloud, .section-heading, .case-overview, .prose:not(.reading-body > .prose)',
   );
   const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -50,7 +50,7 @@ if (!reduce && 'IntersectionObserver' in window) {
 // 3. 光标光斑 + 倾斜
 if (finePointer) {
   document.addEventListener('pointermove', (event) => {
-    const card = (event.target as Element | null)?.closest<HTMLElement>('.project-card, .article-card, .current-project, .case-overview');
+    const card = (event.target as Element | null)?.closest<HTMLElement>('.project-card, .current-project, .case-overview');
     if (!card) return;
     const rect = card.getBoundingClientRect();
     card.style.setProperty('--mx', `${event.clientX - rect.left}px`);

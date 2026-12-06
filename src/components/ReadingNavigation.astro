@@ -1,0 +1,46 @@
+---
+import { postHref, type Post } from '../lib/blog';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+const pathname = Astro.url.pathname;
+const isCurrent = (href: string) => href.replace(/\/$/, '') === pathname.replace(/\/$/, '');
+const groups = [
+  { title: 'Hao CLI', posts: posts.filter((post) => post.data.relatedProject?.id === 'hao-cli') },
+  { title: '工程实践', posts: posts.filter((post) => post.data.relatedProject?.id !== 'hao-cli') },
+].filter((group) => group.posts.length);
+const activeGroup = groups.find((group) => group.posts.some((post) => isCurrent(postHref(post)))) ?? groups[0];
+---
+
+<nav aria-label="阅读导航">
+  <ul class="reading-links">
+    <li><a href="/blog/" aria-current={isCurrent('/blog/') ? 'page' : undefined}>全部文章</a></li>
+    <li><a href="/about/" aria-current={isCurrent('/about/') ? 'page' : undefined}>关于我</a></li>
+  </ul>
+  {groups.map((group) => (
+    <details open={group === activeGroup}>
+      <summary>{group.title}</summary>
+      <ul>
+        {group.posts.map((post) => (
+          <li><a href={postHref(post)} aria-current={isCurrent(postHref(post)) ? 'page' : undefined}>{post.data.title}</a></li>
+        ))}
+      </ul>
+    </details>
+  ))}
+  <a class="reading-feed" href="/rss.xml">RSS 订阅</a>
+</nav>
+
+<style>
+  nav { display: grid; gap: 10px; font-size: 14px; }
+  .reading-links { display: grid; gap: 2px; }
+  details { padding-top: 10px; border-top: 1px solid var(--line); }
+  summary { padding: 3px 8px; font-weight: 650; cursor: pointer; }
+  details ul { display: grid; gap: 2px; margin: 6px 0 0 8px; padding-left: 8px; border-left: 1px solid var(--line); }
+  a { display: block; padding: 6px 8px; border-radius: 5px; color: var(--ink-soft); line-height: 1.45; overflow-wrap: anywhere; }
+  a:hover { background: var(--surface-soft); color: var(--ink); }
+  a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+  .reading-feed { justify-self: start; color: var(--tag-ink); font-size: 13px; }
+</style>

@@ -4,7 +4,7 @@ import ArticleCard from '../components/ArticleCard.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import ProjectVisual from '../components/ProjectVisual.astro';
 import SectionHeading from '../components/SectionHeading.astro';
-import { getPublishedPosts } from '../lib/blog';
+import { collectTags, getPublishedPosts, postTags, tagHref, tagSlug } from '../lib/blog';
 import { getProjects, projectDetailLabel, projectPresentationHref } from '../lib/projects';
 import profile from '../profile.json';
 
@@ -12,7 +12,14 @@ const projects = await getProjects();
 const spotlight = projects.find((project) => project.data.spotlight);
 const currentProject = spotlight?.data;
 const featuredProjects = projects.filter((project) => project.data.featured && project !== spotlight);
-const latestPosts = (await getPublishedPosts()).slice(0, 5);
+const allPosts = await getPublishedPosts();
+const latestPosts = allPosts.slice(0, 5);
+// 「长期关注」：按文章数取前 6 个标签，每个附上该主题下最新的一篇
+const topics = collectTags(allPosts).slice(0, 6).map(([tag, count]) => ({
+  tag,
+  count,
+  latest: allPosts.find((post) => postTags(post).has(tagSlug(tag))),
+}));
 ---
 <BaseLayout>
   <section class="hero">
@@ -58,6 +65,24 @@ const latestPosts = (await getPublishedPosts()).slice(0, 5);
         </SectionHeading>
         <div class="article-list">
           {latestPosts.map((post) => <ArticleCard post={post} />)}
+        </div>
+        {allPosts.length > latestPosts.length && (
+          <p class="list-more"><a class="text-link" href="/blog/">查看全部 {allPosts.length} 篇文章 <span aria-hidden="true">→</span></a></p>
+        )}
+      </div>
+    </section>
+  )}
+  {topics.length > 0 && (
+    <section class="section">
+      <div class="container">
+        <SectionHeading title="长期关注" />
+        <div class="topic-grid">
+          {topics.map(({ tag, count, latest }) => (
+            <a class="topic-card" href={tagHref(tag)}>
+              <strong>{tag}<span aria-label={`${count} 篇`}>{count}</span></strong>
+              {latest && <span>最新：{latest.data.title}</span>}
+            </a>
+          ))}
         </div>
       </div>
     </section>

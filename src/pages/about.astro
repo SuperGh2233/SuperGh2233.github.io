@@ -1,26 +1,22 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import ReadingLayout from '../layouts/ReadingLayout.astro';
 import profile from '../profile.json';
+
+const headings = [
+  { slug: 'experience', text: '工程经历', depth: 2 },
+  { slug: 'job-focus', text: '求职方向', depth: 2 },
+  { slug: 'contact', text: '联系与代码', depth: 2 },
+];
 ---
-<BaseLayout title="关于我" description={profile.summary}>
-  <section class="page-hero">
-    <div class="container">
-      <h1>关于我</h1>
-      <p>{profile.name} · {profile.education}</p>
-    </div>
-  </section>
-  <section class="section">
-    <div class="container prose">
-      <h2>工程经历</h2>
-      <p>{profile.experience}</p>
-      <p>{profile.currentWork}</p>
-      <p><a href="/projects/hao-cli/">Hao CLI 案例</a> · <a href="/projects/tax-agent-harness/">财税 Agent Harness 案例</a></p>
+<ReadingLayout title="关于我" description={profile.summary} intro={`${profile.name} · ${profile.education}`} headings={headings}>
+  <h2 id="experience">工程经历</h2>
+  <p>{profile.experience}</p>
+  <p>{profile.currentWork}</p>
+  <p><a href="/projects/hao-cli/">Hao CLI 案例</a> · <a href="/projects/tax-agent-harness/">财税 Agent Harness 案例</a></p>
 
-      <h2>求职方向</h2>
-      <p>{profile.jobFocus}</p>
+  <h2 id="job-focus">求职方向</h2>
+  <p>{profile.jobFocus}</p>
 
-      <h2>联系与代码</h2>
-      <p>欢迎通过 <a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub 主页</a> 查看公开项目和近期开发记录。</p>
-    </div>
-  </section>
-</BaseLayout>
+  <h2 id="contact">联系与代码</h2>
+  <p>欢迎通过 <a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub 主页</a> 查看公开项目和近期开发记录。</p>
+</ReadingLayout>
