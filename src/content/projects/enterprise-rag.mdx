@@ -1,14 +1,15 @@
 ---
 title: 企业知识库 RAG
 heading: 投标材料智能检索与辅助生成
-description: 面向生物医药企业投标，用领域概念体系、多路召回和离线评估，帮助团队定位历史材料并复用方案。
+description: 面向生物医药企业投标团队，支持检索历史材料、定位原文证据，并用检索结果辅助生成投标方案草稿。
 summary: 围绕历史资料分散、专业术语不统一和材料定位困难的问题，构建可检索、可溯源、支持方案辅助生成的企业知识库 RAG 系统。
 seoDescription: 生物医药投标知识库 RAG 工程实践：MinerU 文档解析、异步入库、领域概念体系、BM25+KNN 多路召回、RRF、Rerank 与离线评估。
 status: 企业工程实践
 order: 2
 featured: true
 tags:
-  - Java 17
+  - Python / FastAPI
+  - Vue
   - Elasticsearch
   - 领域概念体系
   - RAG
@@ -20,10 +21,10 @@ meta:
   - label: 数据边界
     value: 不公开内部代码与业务数据
 stack:
-  - Java 17
-  - Spring Boot
+  - Python
+  - FastAPI
+  - Vue
   - MySQL
-  - MyBatis
   - Redis Bitmap
   - Kafka
   - MinIO
@@ -72,7 +73,7 @@ import TagList from '../../components/TagList.astro';
 
 ## 我的贡献
 
-我负责需求调研、技术方案设计和核心功能开发，主要覆盖五块：
+系统后端用 Python / FastAPI，前端用 Vue。我负责需求调研、技术方案设计和核心功能开发。交付覆盖两条业务链路：一条检索历史材料并定位原文，另一条根据检索到的材料辅助生成方案草稿，供业务人员复核。
 
 - **文档解析与索引构建**：基于 MinerU 做 PDF 智能解析，结合抽取式摘要与 LLM 提取关键要素，完成文本清洗与语义切片；利用文件路径、名称和业务元数据构建文件级索引，并关联文件与 Chunk，支持材料定位与原文溯源。
 - **文件管理与异步处理**：入库前用规则和 LLM 辅助筛选非我方及疑似重复的文件；用 MinIO 存储文件，Redis Bitmap 记录分片状态，支持大文件上传与断点续传；用 Kafka 解耦上传、解析和向量化任务，并结合 NAS 定时扫描实现增量更新。

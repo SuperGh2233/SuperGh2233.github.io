@@ -12,3 +12,8 @@
 
 - 新稿默认 `draft: true`。修改已发布文章时保留原来的 URL 和发布状态，按用户要求调整。
 - 运行 `npm run check` 和 `npm run build`，检查改动后的文章页面。最终回复交代完成的修改、验收结果和发布状态。
+
+## 页面视觉
+
+- 开始页面布局、配色、字体、组件、动效或响应式样式改动前，先阅读根目录 `DESIGN.md`，并核对 `src/styles/global.css`；优先复用现有 token 和组件。
+- 如果有意改变现有视觉规范，同步更新 CSS token 和 `DESIGN.md`。

@@ -5,34 +5,34 @@
    ========================================================================== */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f8f9fb, #111318);
-  --page-hero: light-dark(#f8f9fb, #111318);
-  --surface: light-dark(#ffffff, #171a20);
-  --surface-soft: light-dark(#eff1f5, #1f232b);
-  --ink: light-dark(#14161c, #e9ebf0);
-  --ink-soft: light-dark(#383c47, #c3c7d1);
-  --body: light-dark(#474b56, #b3b8c3);
-  --muted: light-dark(#6f7482, #8b909c);
-  --tag-ink: light-dark(#5a5f6b, #a1a6b2);
-  --line: light-dark(#e4e7ed, #252932);
-  --line-strong: light-dark(#cdd2dc, #383d48);
+  --page: light-dark(#faf9f5, #141413);
+  --page-hero: light-dark(#faf9f5, #141413);
+  --surface: light-dark(#f5f4ed, #1b1b19);
+  --surface-soft: light-dark(#e8e6dc, #262624);
+  --ink: light-dark(#141413, #faf9f5);
+  --ink-soft: light-dark(#30302e, #e8e6dc);
+  --body: light-dark(#3d3d3a, #c2c0b6);
+  --muted: light-dark(#5e5d59, #87867f);
+  --tag-ink: light-dark(#5e5d59, #b0aea5);
+  --line: light-dark(#dedcd1, #2c2c2a);
+  --line-strong: light-dark(#c2c0b6, #3d3d3a);
   --accent: light-dark(#2f4bc0, #8fa6ff);
   --accent-dark: light-dark(#2f4bc0, #8fa6ff);
-  --accent-soft: light-dark(#eef0fb, #1a1d2e);
-  --accent-line: light-dark(#c9d0ee, #343c63);
-  --accent-glow: light-dark(#f1f2f8, #15161c);
-  --button-bg: light-dark(#14161c, #e9ebf0);
-  --button-bg-hover: light-dark(#2b2f3a, #ffffff);
-  --on-accent: light-dark(#ffffff, #111318);
-  --header-bg: light-dark(rgb(248 249 251 / .82), rgb(17 19 24 / .8));
-  --header-line: light-dark(rgb(228 231 237 / .9), rgb(37 41 50 / .9));
+  --accent-soft: light-dark(#eceaf3, #1c1c24);
+  --accent-line: light-dark(#cfcde0, #3a3c5c);
+  --accent-glow: light-dark(#f3f1ec, #171716);
+  --button-bg: light-dark(#141413, #faf9f5);
+  --button-bg-hover: light-dark(#30302e, #ffffff);
+  --on-accent: light-dark(#ffffff, #141413);
+  --header-bg: light-dark(rgb(250 249 245 / .82), rgb(20 20 19 / .8));
+  --header-line: light-dark(rgb(222 220 209 / .9), rgb(44 44 42 / .9));
   --shadow: light-dark(rgb(20 22 28 / .06), rgb(0 0 0 / .4));
-  --selection-bg: light-dark(#e3e6f6, #2a3158);
+  --selection-bg: light-dark(#e3e2ee, #2c2f4d);
   --selection-ink: light-dark(#1b2a78, #ededed);
-  --media-bg: light-dark(#eff1f5, #1f232b);
-  --media-dark-bg: #141416;
-  --code-inline-bg: light-dark(#eef0f4, #222630);
-  --code-inline-ink: light-dark(#353944, #dcdfe6);
+  --media-bg: light-dark(#e8e6dc, #262624);
+  --media-dark-bg: #141413;
+  --code-inline-bg: light-dark(#efede4, #262624);
+  --code-inline-ink: light-dark(#30302e, #e8e6dc);
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -262,8 +262,8 @@ a.tag:hover { color: var(--accent); }
 .project-visual-caption a { color: var(--accent-dark); font-weight: 650; white-space: nowrap; }
 /* 流程图卡本身是深色设计，两种主题下保持一致 */
 .project-visual-flow {
-  --visual-bg: #17181c;
-  --visual-highlight: #34363d;
+  --visual-bg: #161615;
+  --visual-highlight: #363633;
   display: flex; flex-direction: column; justify-content: center;
   min-height: 204px; padding: clamp(16px, 2.2vw, 26px); border-radius: 12px;
   background: radial-gradient(ellipse at 100% 0%, var(--visual-highlight), transparent 72%), var(--visual-bg);
