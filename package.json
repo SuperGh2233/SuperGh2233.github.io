@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev --host 0.0.0.0",
-    "check": "astro check",
+    "check": "node --test scripts/check-blog.test.mjs && node scripts/check-blog.mjs && astro check",
     "build": "astro build",
     "preview": "astro preview --host 0.0.0.0"
   },
