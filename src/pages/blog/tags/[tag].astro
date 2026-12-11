@@ -30,9 +30,13 @@ const { tag, tags, posts } = Astro.props;
     </div>
   </section>
   <section class="section">
-    <div class="container blog-index">
-      <TagCloud tags={tags} current={tag} />
-      <PostArchive posts={posts} />
+    <div class="container split">
+      <aside class="split-aside" aria-label="按标签浏览">
+        <TagCloud tags={tags} current={tag} />
+      </aside>
+      <div class="blog-main">
+        <PostArchive posts={posts} />
+      </div>
     </div>
   </section>
 </BaseLayout>

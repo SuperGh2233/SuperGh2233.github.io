@@ -16,9 +16,13 @@ const tags = collectTags(posts);
     </div>
   </section>
   <section class="section">
-    <div class="container blog-index">
-      <TagCloud tags={tags} />
-      <PostArchive posts={posts} />
+    <div class="container split">
+      <aside class="split-aside" aria-label="按标签浏览">
+        <TagCloud tags={tags} />
+      </aside>
+      <div class="blog-main">
+        <PostArchive posts={posts} />
+      </div>
     </div>
   </section>
 </BaseLayout>

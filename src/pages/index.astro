@@ -18,39 +18,54 @@ const featuredProjects = homeProjectIds.flatMap((id) =>
 const allPosts = await getPublishedPosts();
 const recommendedPost = allPosts.find((post) => post.id === 'haocli-context-ablation');
 const latestPosts = allPosts.filter((post) => post !== recommendedPost).slice(0, 3);
+const headlineParts = profile.headline.split(/(Agent)/);
 ---
 <BaseLayout>
   <section class="hero">
-    <div class:list={['container', currentProject && 'hero-layout']}>
-      <div>
-        <h1>{profile.name} <span class="accent">{profile.headline}</span></h1>
+    <div class="container">
+      <p class="eyebrow">{profile.education}</p>
+      <h1>
+        <span class="hero-name">{profile.name}</span>
+        <span class="hero-headline">{headlineParts.map((part) => part === 'Agent' ? <em>{part}</em> : part)}</span>
+      </h1>
+      <div class="hero-foot">
         <p class="hero-copy">{profile.summary}</p>
         <div class="hero-actions">
           <a class="button button-primary" href="/projects/">浏览项目 <span aria-hidden="true">→</span></a>
           <a class="button" href="/blog/">阅读文章 <span aria-hidden="true">→</span></a>
           <a class="button" href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="hero-background">{profile.education}</p>
       </div>
-
-      {currentProject && (
-        <aside class="current-project" aria-labelledby="current-project-title">
-          {currentProject.visual && <ProjectVisual visual={currentProject.visual} />}
-          <p class:list={['status', currentProject.inProgress && 'status-blue']}>{currentProject.status}</p>
-          <h2 id="current-project-title"><a href={projectPresentationHref(spotlight)}>{currentProject.title}</a></h2>
-          <p>{currentProject.description}</p>
-          {currentProject.highlights.length > 0 && (
-            <ul class="current-project-topics">
-              {currentProject.highlights.map((highlight) => <li>{highlight}</li>)}
-            </ul>
-          )}
-          <a class="button button-primary" href={projectPresentationHref(spotlight)} aria-label={projectDetailLabel(spotlight) + '：' + currentProject.title}>
-            {projectDetailLabel(spotlight)} <span aria-hidden="true">{currentProject.showcase ? '↗' : '→'}</span>
-          </a>
-        </aside>
-      )}
     </div>
   </section>
+
+  {currentProject && (
+    <section class="spotlight">
+      <div class="container">
+        <article class="spotlight-panel" aria-labelledby="current-project-title">
+          <div>
+            <p class:list={['status', currentProject.inProgress && 'status-blue']}>{currentProject.status}</p>
+            <h2 id="current-project-title"><a href={projectPresentationHref(spotlight)}>{currentProject.title}</a></h2>
+            <p class="spotlight-summary">{currentProject.description}</p>
+            {currentProject.highlights.length > 0 && (
+              <ul class="spotlight-points">
+                {currentProject.highlights.map((highlight) => <li>{highlight}</li>)}
+              </ul>
+            )}
+            <a class="button button-primary" href={projectPresentationHref(spotlight)} aria-label={projectDetailLabel(spotlight) + '：' + currentProject.title}>
+              {projectDetailLabel(spotlight)} <span aria-hidden="true">{currentProject.showcase ? '↗' : '→'}</span>
+            </a>
+          </div>
+          {currentProject.visual && (
+            <div class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <ProjectVisual visual={currentProject.visual} />
+            </div>
+          )}
+        </article>
+      </div>
+    </section>
+  )}
 
   {featuredProjects.length > 0 && (
     <section class="section">
@@ -65,29 +80,28 @@ const latestPosts = allPosts.filter((post) => post !== recommendedPost).slice(0,
     </section>
   )}
 
-  {recommendedPost && (
+  {(recommendedPost || latestPosts.length > 0) && (
     <section class="section">
-      <div class="container">
-        <SectionHeading title="推荐阅读" />
-        <div class="article-list"><ArticleCard post={recommendedPost} /></div>
-      </div>
-    </section>
-  )}
-
-  {latestPosts.length > 0 && (
-    <section class="section">
-      <div class="container">
-        <SectionHeading title="最新文章">
+      <div class="container split">
+        <div class="split-aside">
+          <h2 class="section-title">最新文章</h2>
           <div class="section-links">
-            <a class="text-link" href="/rss.xml">RSS</a>
             <a class="text-link" href="/blog/">全部文章 <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="/rss.xml">RSS</a>
           </div>
-        </SectionHeading>
-        <div class="article-list">
-          {latestPosts.map((post) => <ArticleCard post={post} />)}
+        </div>
+        <div class="blog-main">
+          {recommendedPost && (
+            <div class="feature-post">
+              <span class="eyebrow feature-label">推荐阅读</span>
+              <ArticleCard post={recommendedPost} />
+            </div>
+          )}
+          <div class="article-list">
+            {latestPosts.map((post) => <ArticleCard post={post} />)}
+          </div>
         </div>
       </div>
     </section>
   )}
-
 </BaseLayout>

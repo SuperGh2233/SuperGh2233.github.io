@@ -1,147 +1,103 @@
 ---
-version: "1.0"
+version: "2.0"
 name: "SuperGh2233 Portfolio and Technical Blog"
-description: "A calm, precise Chinese-language developer portfolio and technical blog. It pairs warm light and charcoal dark surfaces with a restrained cobalt accent, clear editorial hierarchy, and subtle interaction."
+description: "Warm-paper editorial layout with engineering-terminal accents for a Chinese-language developer portfolio and technical blog. Large serif headlines, one terracotta accent, and a single warm-black showcase panel per view."
 colors:
-  page: "#faf9f5"
-  page-dark: "#141413"
-  surface: "#f5f4ed"
+  page: "#f7f5ee"
+  page-dark: "#131312"
+  surface: "#fffdf8"
   surface-dark: "#1b1b19"
-  surface-soft: "#e8e6dc"
-  surface-soft-dark: "#262624"
+  surface-soft: "#ece9de"
+  surface-soft-dark: "#272624"
   ink: "#141413"
-  ink-dark: "#faf9f5"
+  ink-dark: "#f7f5ee"
   body: "#3d3d3a"
-  body-dark: "#c2c0b6"
-  muted: "#5e5d59"
-  muted-dark: "#87867f"
-  line: "#dedcd1"
-  line-dark: "#2c2c2a"
-  accent: "#2f4bc0"
-  accent-dark: "#8fa6ff"
-  accent-soft: "#eceaf3"
-  accent-soft-dark: "#1c1c24"
+  body-dark: "#c6c3b8"
+  muted: "#66645d"
+  muted-dark: "#99968c"
+  line: "#e0dccd"
+  line-dark: "#2c2b28"
+  accent: "#a8471f"
+  accent-dark: "#e8956d"
+  panel: "#191815"
+  panel-dark: "#1f1e1a"
 typography:
-  display:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(48px, 7vw, 84px)"
-    fontWeight: 760
-    lineHeight: 1.05
-    letterSpacing: "-0.07em"
-  page-heading:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(34px, 5vw, 52px)"
-    fontWeight: 760
-    lineHeight: 1.18
-    letterSpacing: "-0.055em"
-  body:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: 16px
-    lineHeight: 1.7
-  mono:
-    fontFamily: "SFMono-Regular, Consolas, Liberation Mono, monospace"
+  serif: "Newsreader Variable, Noto Serif SC, Source Han Serif SC, Songti SC, serif"
+  sans: "Inter, ui-sans-serif, system-ui, PingFang SC, Microsoft YaHei, sans-serif"
+  mono: "SFMono-Regular, Consolas, Liberation Mono, monospace"
+  hero: "clamp(46px, 8.6vw, 112px) / 1.12, weight 700"
+  page-heading: "clamp(42px, 6.4vw, 80px) / 1.15, weight 700"
 rounded:
-  tag: 6px
-  control: 9px
-  media: 12px
-  card: 18px
-  pill: 999px
-spacing:
-  xs: 8px
-  sm: 12px
   md: 16px
   lg: 24px
-  xl: 32px
-  section-desktop: 84px
-  section-mobile: 56px
-  content-width: 1080px
+  showcase: 32px
+  pill: 999px
+spacing:
+  content-width: 1160px
   prose-width: 760px
+  section: "clamp(56px, 8vw, 104px)"
 ---
 
 ## 1. Visual Theme & Atmosphere
 
-The site is a personal portfolio and technical publication for an AI application and Agent engineer. Keep it calm, precise, credible, and easy to scan. Use warm near-white surfaces in light mode and charcoal surfaces in dark mode. Cobalt is the single expressive accent; monochrome buttons, fine borders, and restrained spacing carry most of the interface.
-
-Preserve the existing visual identity in src/styles/global.css. This document describes that system so future UI work stays consistent; it does not authorize a site-wide redesign.
+A personal portfolio and technical publication for an AI application and Agent engineer. The look is an editorial magazine crossed with an engineering terminal: warm paper, large serif headlines, hairline rules, and one deep warm-black panel that shows the product itself. Confident and spacious, never decorative for its own sake.
 
 ## 2. Color Palette & Roles
 
 | Token | Light | Dark | Role |
 | --- | --- | --- | --- |
-| Page | #faf9f5 | #141413 | Main canvas |
-| Surface | #f5f4ed | #1b1b19 | Cards, header and footer |
-| Soft surface | #e8e6dc | #262624 | Tags, inline code and subtle fills |
-| Ink | #141413 | #faf9f5 | Headings and primary text |
-| Body | #3d3d3a | #c2c0b6 | Article and supporting text |
-| Muted | #5e5d59 | #87867f | Metadata and secondary labels |
-| Line | #dedcd1 | #2c2c2a | Dividers and quiet borders |
-| Accent | #2f4bc0 | #8fa6ff | Links, focus, active states and status |
-| Accent soft | #eceaf3 | #1c1c24 | Selected and accent-tinted surfaces |
+| --page | #f7f5ee | #131312 | Main canvas, with two very faint warm glows |
+| --surface | #fffdf8 | #1b1b19 | Cards and the reading column |
+| --surface-soft | #ece9de | #272624 | Hover fills, table heads, inline code |
+| --ink | #141413 | #f7f5ee | Headings, primary buttons, active nav |
+| --muted | #66645d | #99968c | Metadata and secondary copy |
+| --accent | #a8471f | #e8956d | The only accent: links, numbering, progress, highlights |
+| --panel | #191815 | #1f1e1a | Homepage showcase and footer, dark in both themes |
 
-Use the CSS custom properties already defined in global.css. Do not scatter new hex values through components. Keep the primary action monochrome through the existing button background tokens; reserve cobalt for emphasis and interaction.
+Use the custom properties in `src/styles/global.css`. Do not scatter hex values through components. Do not add a second accent.
 
 ## 3. Typography Rules
 
-- Use Inter with system sans-serif fallbacks. Preserve the Chinese system-font fallbacks already configured in global.css.
-- Hero headings are large, compact, and tightly tracked. Keep the secondary hero line visibly quieter than the name.
-- Page headings scale from 34px to 52px; section headings scale from 26px to 36px.
-- Body copy should remain comfortable to read, with line-height around 1.7. Long-form article prose uses a narrower measure and line-height around 1.9.
-- Use the existing monospace stack for code, technical labels, and compact metadata. Avoid monospace for paragraphs.
+- h1–h3 use `--serif`. Fonts are self-hosted through `@fontsource` (Newsreader variable; Noto Serif SC 600 and 700), imported in `BaseLayout.astro`.
+- Body, navigation and buttons use `--sans`. Dates, tags, numbering and code use `--mono`.
+- One word in the homepage headline may take the accent color; do not color whole headings.
 
 ## 4. Component Stylings
 
-| Component | Existing treatment |
+| Component | Treatment |
 | --- | --- |
-| Header | Sticky, translucent surface with a fine lower border and 14px backdrop blur |
-| Brand mark | 34px square, dark or light ink fill, 9px radius; small hover rotation |
-| Navigation | Muted labels, clear current-page state, thin animated underline |
-| Primary button | Monochrome fill, pill shape, 46px minimum height; subtle hover lift |
-| Text link | Ink by default, cobalt on hover; small arrow shifts on hover |
-| Project card | Surface fill, 1px border, 18px radius; restrained glow and 3px hover lift |
-| Article row | Full-width clickable row with hairline separators and compact metadata |
-| Tag | Soft surface, monospace label, 6px radius |
-| Project media | Cropped image or demo frame with 12px radius |
-| Long-form prose | 760px maximum measure; clear heading rhythm, simple tables and bordered code blocks |
-
-Use existing components and CSS classes where they fit. Keep interaction states visible for hover, focus, active, selected, and current-page states.
+| Header | Floating pill with backdrop blur; current page is a filled ink pill; 2px accent scroll progress at the very top |
+| Showcase (`.spotlight-panel`) | Warm-black panel, numbered highlights, product screenshot inside a tilted window that straightens on hover. One per page |
+| Project card | 24px radius, 12px inner frame, lifts 6px with an accent border on hover; image zooms slightly |
+| Article row | Mono index number, serif title, accent wash and arrow on hover; whole row clickable |
+| Feature post | The recommended article as a large bordered card |
+| Buttons | Pills, 48px tall; primary is ink and turns accent on hover |
+| Section heading | Large serif title with a strong rule underneath |
+| Footer | Warm-black, large serif statement from `profile.jobFocus` |
 
 ## 5. Layout Principles
 
-- Use a centered 1080px site container; long-form prose stays within 760px.
-- Desktop hero may use a two-column layout when a featured project is present. Stack it into one column on narrow screens.
-- Use two columns for project cards on desktop and one column on mobile.
-- Separate content sections with generous vertical spacing and fine rules rather than adding extra card layers.
-- Keep the homepage focused: concise introduction, featured work, and a short list of recent or recommended writing.
-- Align related content to a consistent grid and avoid unnecessary nested containers.
+- 1160px container; prose stays within 760px.
+- Home: oversized headline → showcase panel → featured projects → writing (sticky left title, list on the right).
+- Blog index and tag pages: sticky tag column plus article list (`.split`).
+- Reading pages keep the three-column layout; the article column is a raised surface.
+- Separate sections with space and hairlines, not nested boxes.
 
-## 6. Depth & Elevation
+## 6. Motion
 
-Build hierarchy with surface changes, thin borders, and small soft shadows. Project cards can rise slightly on hover. Keep the hero dot pattern faint and localized around the pointer. Avoid heavy drop shadows, glass effects on content cards, and large decorative gradients.
+Entrance rise on hero and page headings, scroll reveal on lists, hover lift on cards. With `prefers-reduced-motion`, set `animation: none` and `transition: none` — do not use near-zero durations, because they corrupt Mermaid's text measurement.
 
 ## 7. Do's and Don'ts
 
-### Do
-
-- Reuse the established light/dark tokens and support the current automatic, light, and dark theme modes.
-- Keep the cobalt accent sparse and purposeful.
-- Preserve meaningful project evidence, readable article previews, and clear source links.
-- Use subtle motion only when it helps explain interactivity.
-- Keep visible focus styles and respect reduced-motion preferences.
-
-### Don't
-
-- Add a second saturated accent color without a deliberate design decision.
-- Replace the existing palette with a copied third-party brand palette.
-- Add decorative cards, badges, gradients, or animations that make the homepage harder to scan.
-- Depend on hover alone to expose actions or information.
-- Introduce new font downloads or icon packages for small visual refinements.
+- Do support the automatic, light and dark theme modes, and keep visible focus styles.
+- Do keep real project evidence (screenshots, proof lines, source links) as the visual content.
+- Don't add decorative gradients or badges beyond the ones listed here.
+- Don't hide information behind hover only.
 
 ## 8. Responsive Behavior
 
-The main layout breakpoint is 760px. Below it, use a 36px horizontal page gutter, cap content around 600px, collapse project grids and split cards to one column, and stack section headings and footer content. Keep buttons and navigation touch-friendly, allow labels to wrap, and prevent code blocks or media from widening the viewport. Honor prefers-reduced-motion and keep all content visible when JavaScript is unavailable.
+At 900px the showcase and split layouts become one column and the window tilt is removed. At 760px the header wraps into two rows, grids become one column, and article numbering is hidden. No horizontal page scroll at 390px.
 
 ## 9. Agent Prompt Guide
 
-For interface changes in this repository, follow DESIGN.md and the existing CSS in src/styles/global.css. Reuse the established tokens and components, preserve light/dark behavior, check the 760px mobile layout, and keep motion subtle. Treat any intentional design-system change as a coordinated update to both the CSS tokens and this document.
-
-Format reference: [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md/tree/main/design-md). This document records the site's existing design system.
+For interface changes, follow this file and `src/styles/global.css`. Reuse tokens and existing classes. Check desktop and 390px in both themes. Any intentional design-system change updates the CSS and this document together.
