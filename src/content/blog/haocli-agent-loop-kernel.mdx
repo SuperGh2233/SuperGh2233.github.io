@@ -1,0 +1,81 @@
+---
+title: "Agent 循环里该放什么、不该放什么？Hao CLI 内核的取舍"
+description: "上下文压缩、LSP 诊断、Skill 注入、重复调用提醒都想塞进 Agent 循环。Hao CLI 让内核只做调模型、执行工具、写回对话，其余通过五个固定挂载点接入。文中说明取舍、验证方法和这套设计的代价。"
+pubDate: 2026-12-10
+tags: ["Agent 架构", "Agent Runtime"]
+relatedProject: hao-cli
+draft: false
+---
+import Mermaid from '../../components/Mermaid.astro';
+
+最小的 Agent 循环只有三步：调模型，执行它要的工具，把结果写回对话，直到模型不再调工具。可一旦要加上下文压缩、编译诊断注入、Skill 正文注入、重复调用提醒，这个循环很快就会长出一堆 `if`。再加上交互终端、无界面模式、Runtime API、Plan、子 Agent 各要一份，每一份都得复制这些逻辑。
+
+**Hao CLI 的做法是让内核只管三步，再加取消、预算和事件。其余能力做成 `TurnHook`，挂在五个固定位置。** 下面讲这样拆的理由、内核坚持的约束、怎么验证，以及它的代价。
+
+## 内核只做什么
+
+`AgentLoop` 的类注释把边界写得很明确：每轮请求前后的固定步骤只在这里实现一次，包括取消检查、预算检查和超预算收尾、工具执行（统一走 `TurnToolPolicy.execute`）、给工具结果加不可信标记。它**不碰终端**：执行过程只发成 `AgentEvent`，交互终端、无界面模式、Runtime API 都只消费事件。[AgentLoop](https://github.com/SuperGh2233/Haocli/blob/main/src/main/java/com/haocli/agent/AgentLoop.java)
+
+压缩、诊断、Skill、提醒这些，则通过 `TurnHook` 接入：
+
+| 挂载点 | 调用时机 | 典型用途 |
+|---|---|---|
+| `beforeModelRequest` | 发模型请求之前，预算检查之前 | 压缩对话、注入诊断 |
+| `prepareRequest` | 构造请求时 | 提供只在发送时生效的视图 |
+| `beforeAppendToolResults` | 工具结果追加进对话之前 | 改写结果，例如 `load_skill` |
+| `afterToolResults` | 工具结果追加之后 | 提醒、记录 |
+| `onContextOverflow` | 模型报上下文超长时（每轮最多一次） | 紧急压缩，返回 `true` 则内核重试 |
+
+接口只有这五个默认方法，每个模块按需覆盖。[TurnHook](https://github.com/SuperGh2233/Haocli/blob/main/src/main/java/com/haocli/agent/TurnHook.java)
+
+<Mermaid label="ReAct 内核的一次迭代" chart={`flowchart TD
+  A[检查取消] --> B[hooks: beforeModelRequest]
+  B --> C{预算内?}
+  C -- 否 --> F[不带工具再请求一次，整理已做的部分，状态 PARTIAL]
+  C -- 是 --> D[prepareRequest 并请求模型]
+  D --> E{有工具调用?}
+  E -- 否 --> G[COMPLETED]
+  E -- 是 --> H[TurnToolPolicy.execute 执行工具]
+  H --> I[hooks: beforeAppendToolResults 改写结果]
+  I --> J[结果追加进对话]
+  J --> K[hooks: afterToolResults]
+  K --> A`} />
+
+## 内核替模块守住的几条约束
+
+把能力外移不难，难在模块出错时不能拖垮循环、也不能绕过安全检查。内核守住这几条：
+
+1. **模块抛异常，循环继续。** 每个钩子调用都包在 `try/catch (RuntimeException)` 里，只记一条警告，本轮照常往下走。
+2. **模块不能打乱工具调用和结果的配对。** `beforeAppendToolResults` 可以改写结果内容，但不能改变条数和顺序；一旦发现被改了，内核丢弃改写，使用原结果。配对一旦出错，下一次 API 请求就会因为消息结构不完整而失败。
+3. **模块拿不到绕过检查的能力。** `TurnHook.Context` 只提供改对话、发提示、发事件，不提供跳过取消、预算和工具策略检查的入口。
+4. **失败要有确定的终态。** 结果只有四种：`COMPLETED`、`PARTIAL`、`CANCELLED`、`FAILED`。预算用尽先发一次不带工具的请求收尾，再返回 `PARTIAL`；上下文超长只做**一次**紧急压缩再重试，仍然超长就以 `PARTIAL`（原因 `context_overflow`）结束，不会死循环。
+5. **被截断的工具调用不执行。** 模型输出撞到长度上限时，工具调用的参数可能是不完整的 JSON。内核不执行，而是给每个调用补一条说明，让模型缩短参数后重新调用。
+
+## 怎样验证这些约束
+
+约束只有被测试逼过才算数。`UnifiedKernelTest` 里有一个专门的探针钩子：钩子 `a` 每一步都抛异常，钩子 `b` 试图把工具结果丢掉。[UnifiedKernelTest](https://github.com/SuperGh2233/Haocli/blob/main/src/test/java/com/haocli/agent/UnifiedKernelTest.java)
+
+```java
+AgentLoop loop = new AgentLoop(registry(dir), c, () -> List.of(
+        new ProbeHook("a", log, true, false),
+        new ProbeHook("b", log, false, true)));
+// ...
+assertEquals(AgentLoop.Status.COMPLETED, result.status());
+assertEquals(List.of("a:before", "b:before", "a:after", "b:after", "a:before", "b:before"), log);
+```
+
+断言有两层：模块按注入顺序调用，`a` 每一步都抛错也不影响 `b` 和本轮运行；`b` 想丢掉工具结果被拒绝，调用和结果仍然配对。`AgentLoopTest` 还覆盖了几个终态：检查点失败只影响它所在的那一轮、取消发生在第一次请求之前时不会发出任何请求、硬迭代上限给出部分结果、被截断的工具调用不执行、事件顺序符合文档、事件监听器出错不影响本轮。
+
+我在本地跑了 `AgentLoopTest`（13 个）、`UnifiedKernelTest`（6 个）和 `HarnessFeaturesTest`（5 个），共 24 个，全部通过。它们用脚本化的模型响应，验证的是内核的控制流，不涉及真实模型的行为。
+
+## 这套设计的代价
+
+- **内核并不小。** `AgentLoop.java` 现在有 722 行，里面还有 Steering 安全点、超预算收尾和事件发送。「最小」说的是职责边界，不是行数。
+- **钩子顺序是手工维护的硬约束。** 比如 `DefaultTurnHooks` 里的注释写着：延迟加载必须排在压缩前面，因为压缩按延迟之后的工具定义算预算。顺序错了不会报错，只会让预算算偏。所以 `HarnessFeaturesTest` 和 `UnifiedKernelTest` 都断言完整的钩子列表，新增钩子必须同步改测试。
+- **只捕获 `RuntimeException`。** 钩子抛出 `Error` 不会被吞掉。这是有意的选择，我没有为它写专门的测试。
+- **不是所有模块都能关。** 压缩、LSP 诊断、重复调用提醒有消融开关（`--harness-disable`）。Skill 注入、子目录规则、子 Agent 通知属于能力类模块，去掉会改变工具语义，不参与消融。
+- **预算上限目前只覆盖 ReAct。** 类注释说明 Plan 和子 Agent 也改为调用这个内核，但无人值守的请求数、Token、时间上限，规格文档写明目前只约束 ReAct 路径。
+
+## 小结
+
+内核该放的是「每一轮都必须发生、且不能被模块绕过」的事：取消、预算、策略检查、配对、终态。会随场景增减的能力，一律放进钩子，并由内核保证钩子出错不拖垮循环。想自己验证，可以运行 `mvn test -DskipTests=false -Dtest=UnifiedKernelTest`。这套内核在无人值守场景下怎样配合权限收紧，见 [没人点确认的时候，Agent 凭什么不乱来](/blog/haocli-unattended-safety/)。

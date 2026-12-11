@@ -1,38 +1,114 @@
 ---
 title: "Agent 写入超时后，怎样判断该不该重试？"
-description: "以财税 Agent Harness 的发票备注修改为例，拆解一次性授权、幂等台账、事务内回读和结果未知时的恢复流程。"
+description: "财税 Agent 改发票时写入报错，数据库到底改没改？用一次性授权、同事务的操作台账和只读核验回答这个问题，并用故障注入测试验证模型无法重试、也无法谎报成功。"
 pubDate: 2026-11-28
-tags: ["Agent Harness", "可靠执行"]
+updatedDate: 2026-12-11
+tags: ["Agent Harness", "可靠执行", "Java"]
 relatedProject: tax-agent-harness
 draft: false
 ---
+import Mermaid from '../../components/Mermaid.astro';
 
-在财税 Agent 演示里，用户确认把一张发票的备注改为“待主管复核”。服务端发起保存后，界面等到超时。此时最重要的问题是 SQLite 到底有没有提交。如果保存已经完成，重新发起一次写入可能重复产生业务影响。如果保存没有完成，直接报告成功又会误导用户。
+用户确认把一张发票的用途改为「办公室实际采购」，Agent 调用写入工具，返回的却是存储错误。数据库改了没有？
 
-这个例子使用合成数据。下面以一次确认、一次修改和一次核验为主线说明实现。
+这时有两种错法。直接重试，可能让同一笔业务生效两次。让模型自己总结，它很可能回一句「已保存」。
 
-## 把授权绑定到本次修改
+**我的处理原则是：写操作从不自动重试，结果由程序查台账回答，不由模型回答。** 下面是在财税 Agent Harness（Java 21 + SQLite，使用合成数据）里的实现。
 
-审核页给用户看四项信息：企业、发票、字段和新值。用户核对后生成一次性授权，服务端再次校验这四项和当前会话的权限。
+## 授权是一个模型造不出来的对象
 
-例如，本次只确认修改 A 发票的备注，模型接下来提出修改 B 发票，或者提出修改 A 发票的用途，都会超出这次授权。写入工具负责执行检查，模型负责根据任务状态选择工具。
+提示词里写「修改前请征得同意」没有约束力。这里的授权是一个 Java 对象，构造函数私有，只能由处理用户界面确认的代码创建，工具的参数定义里没有它：
 
-## 让一次操作有可查询的记录
+```java
+public static final class Authorization {
+    private final Session session;
+    private final String taskId;
+    private final String operationId;
+    private final InvoiceUpdate update;
+    private final AtomicBoolean consumed = new AtomicBoolean();
+    private Authorization(...) { ... }
+}
+```
 
-确认后的写入使用 <code>operationId</code> 关联幂等台账。这个编号把业务修改与操作记录对应起来，让后续请求能按同一次操作查询结果。业务服务在事务内回读实际字段，比对它与用户确认的值，并记录核验结果。写入工具返回 <code>verified=true</code> 后，Agent 才把这次修改报告为成功。
+它绑定了谁、哪个任务、哪次操作、改成什么。执行时四项逐一比对，任何一项对不上就拒绝；对上了也只能用一次：
 
-这个判定也覆盖一种容易忽略的情况：发票原本已经是“待主管复核”。只查询字段是否符合预期，无法确认这次操作是否执行。查询时还要关联操作记录，字段值用于验证数据是否符合批准内容。
+```java
+if (!authorization.consumed.compareAndSet(false, true))
+    throw new DomainException(ErrorCode.CONFLICT,
+        "Authorization consumed; query operation status");
+```
 
-## 等不到响应时，先做只读核验
+所以用户批准修改 A 发票的用途后，模型改不了 B 发票，也改不了 A 发票的备注。授权只在内存里，进程重启就作废，需要用户重新确认。
 
-超时后沿用原来的操作编号，切换到只读核验。可以根据证据分成三种情况。
+## 业务数据和台账在同一个事务里提交
 
-- **已确认落库。** 操作台账和数据库回读都能确认结果，向用户报告已保存。
-- **已确认未写入。** 说明当前修改尚未生效，由用户决定是否重新审核和授权。
-- **结果仍待确认。** 保留原操作编号，提示用户当前状态，把核验留给后续查询。此时自动发起新的写入会丢失对原操作的判断能力。
+要回答「改了没有」，得有一份和业务数据同生共死的记录。写入流程全部在一个事务内：
 
-## 我会怎样验证这条链路
+<Mermaid label="一次写入在事务内的步骤" chart={`flowchart TD
+  A[开启事务，重新检查权限] --> B{台账里已有这个 operationId?}
+  B -- 有 --> C[返回已有结果，不再执行 UPDATE]
+  B -- 无 --> D[读旧值，按当前规则校验]
+  D --> E[UPDATE 发票]
+  E --> F{回读结果与批准内容一致?}
+  F -- 否 --> X[回滚]
+  F -- 是 --> G[写入操作台账]
+  G --> H{再回读一次仍一致?}
+  H -- 否 --> X
+  H -- 是 --> I[提交]`} />
 
-选择三个容易复现的故障场景。先让用户只批准备注，再尝试修改用途，确认授权准确约束了字段。接着用同一操作编号模拟重复请求，检查是否重复生效。最后在保存后、响应返回前模拟中断，确认系统能沿原编号查询操作记录，而不会把一次超时当作一次新的修改。
+几个细节：
 
-这组验证关注的是状态是否能从程序记录里得到证实。用户看到“已保存”时，系统应当能指出哪次操作完成了修改、实际保存了什么。
+- **权限和规则在执行时重查**，而不是沿用授权那一刻的结论。批准之后权限被收回，写入会失败。
+- **回读两次。** 第二次放在写台账之后，用来抓「插入台账时触发器顺手改了业务数据」这种情况。
+- **台账和 UPDATE 同时提交或同时回滚**，不会出现数据改了但没记录，或有记录但数据没改。
+
+[写入服务源码](https://github.com/SuperGh2233/tax-agent-harness/blob/main/src/main/java/com/taxagent/harness/tool/InvoiceWriteService.java)
+
+## 结果未知时，只读不写
+
+写入报 `STORAGE_ERROR` 后，运行时**不再把控制权交给模型**，直接回复用户「结果未知，不要重复保存，请核验」。模型没有机会重试，也没有机会宣布成功。
+
+核验接口在连接上设置了 `PRAGMA query_only=ON`，从数据库层面保证它写不了东西。结果只有三种：
+
+| 状态 | 含义 | 下一步 |
+|---|---|---|
+| `VERIFIED` | 台账有记录，发票当前值与记录一致 | 报告已保存 |
+| `NOT_FOUND` | 台账里没有这次操作 | 说明没有观察到提交，由用户决定是否重新授权 |
+| `DIVERGED` | 台账有记录，但发票现在的值对不上 | 保存后又被改过，需要人来看 |
+
+只查发票字段是不够的：如果用途本来就是「办公室实际采购」，字段符合预期并不能说明这次操作执行过。所以必须先查台账。
+
+`NOT_FOUND` 也**不等于可以自动重试**。它只表示现在没看到提交记录。
+
+读操作不一样：查询超时或遇到存储错误会自动再试一次，因为读两次没有副作用。权限拒绝、参数错误这类业务拒绝不重试。
+
+## 用故障注入验证
+
+靠正常流程测不出这些分支，所以测试里主动制造故障。比如用触发器让写入必然失败，同时让假模型准备好重试和谎报成功两套台词：
+
+```java
+var model = new FakeLlmClient(write(update), write(update),
+                              new Finish("模型宣称保存成功"));
+sql("CREATE TRIGGER fail_write BEFORE UPDATE ON invoices " +
+    "BEGIN SELECT RAISE(ABORT,'disk went away'); END");
+
+var turn = agent.approvedTurn(task.id(), "现在保存", "unknown-op", update, SAVE_NOW);
+
+assertThat(turn.result().errorCode()).isEqualTo("STORAGE_ERROR");
+assertThat(model.requests).hasSize(1);   // 失败后没有再问模型
+assertThat(turn.result().text())
+    .contains("结果未知", "不要重复保存")
+    .doesNotContain("模型宣称保存成功");
+```
+
+另一个场景是「保存成功了但响应丢了」：先正常保存，再装一个禁止任何 UPDATE 的触发器，然后重建全部服务模拟进程重启，重发同一个批准。结果返回 `verified=true`，台账仍然只有一条，触发器没被触发。
+
+我跑了写入服务（22 个）、故障注入（6 个）和重试策略（5 个）共 33 个测试，全部通过。[故障注入测试](https://github.com/SuperGh2233/tax-agent-harness/blob/main/src/test/java/com/taxagent/harness/FaultRecoveryTest.java)
+
+## 这个方案的边界
+
+- **依赖业务数据和台账在同一个数据库。** 如果写入目标是外部系统（税务接口、支付网关），没法放进一个事务，需要对方支持幂等键，或者另做对账。
+- **用户要多一步。** 重启或授权用掉之后必须重新确认，是用便利换确定性。
+- **测试用的是假模型。** 它证明的是「模型即使想重试或谎报也做不到」，不涉及真实模型的行为。
+
+这个思路不限于财税场景：只要 Agent 能写数据，就需要能回答「上一次到底写没写」。

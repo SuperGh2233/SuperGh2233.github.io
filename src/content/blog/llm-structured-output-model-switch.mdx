@@ -1,0 +1,100 @@
+---
+title: "换了个模型，JSON 解析开始报错：该宽容什么，该拒绝什么"
+description: "兼容 OpenAI 接口不代表支持结构化输出。论文入库项目换模型后遇到代码围栏、多余字段和类型漂移，处理原则是只修确定无歧义的噪声，其余让模型带着错误重试。"
+pubDate: 2026-09-14
+tags: ["LLM 工程", "结构化输出"]
+relatedProject: paper-ingest
+draft: false
+---
+import Mermaid from '../../components/Mermaid.astro';
+
+论文入库服务要从原文里抽出标题、作者、技术服务等字段，写进数据库。模型输出用 Pydantic 校验，而且设了 `extra="forbid"`：多一个字段也算错。
+
+换用另一个兼容 OpenAI 接口的模型后，解析开始失败。看原始输出，内容基本是对的，格式不对：
+
+- JSON 外面包了一层 Markdown 代码围栏
+- 应该是字符串的字段返回了数组
+- 多出 `reasoning`、`explanation` 这类解释字段
+
+最省事的修法是把校验放宽。**但这些数据最终会进业务库，放宽校验等于让脏数据悄悄进去。** 实际的做法是分两类：含义确定的噪声在本地修掉，含义不确定的一律拒绝。
+
+## 先选对输出模式
+
+有些供应商接口兼容，却不执行 `json_schema` 约束，LangChain 的解析器会在任何补救代码运行之前就抛错。所以按模型选模式：
+
+```python
+def _structured_output_method(model_name: str) -> str:
+    name = (model_name or "").lower()
+    if "minimax" in name or "deepseek" in name:
+        return "json_mode"
+    return "json_schema"
+```
+
+走 `json_mode` 时接口只保证返回 JSON，字段名和类型要自己写进提示词。这里把 JSON Schema 去掉 `title`、`description` 等装饰字段后附在系统提示后面，保留约束，少占上下文。同时用 `include_raw=True` 拿到原始回复，才有机会修。
+
+## 只修确定无歧义的
+
+<Mermaid label="模型输出的处理流程" chart={`flowchart TD
+  A[模型原始回复] --> B[去掉代码围栏]
+  B --> C[解析 JSON]
+  C --> D[按白名单处理类型偏差]
+  D --> E[剔除已知的解释性字段]
+  E --> F{通过严格校验?}
+  F -- 是 --> G[入库并记录修了什么]
+  F -- 否 --> H{还有重试次数?}
+  H -- 是 --> I[把校验错误发回模型]
+  I --> A
+  H -- 否 --> J[记录失败]`} />
+
+**数组变字符串**，按情况区分：
+
+| 模型返回 | 处理 | 理由 |
+|---|---|---|
+| `["肺癌"]` | 取出这一个 | 没有歧义 |
+| `[]` | 空字符串 | 没有歧义 |
+| 关键词等多值字段返回多个元素 | 按该字段约定的分隔符拼接 | 业务上本来就是多值存一列 |
+| 其他字段返回多个元素 | 拒绝 | 不知道该取哪个 |
+| 返回对象 | 拒绝 | 转成字符串就是脏数据 |
+
+**多余字段**只剔除名单里的几个，而且值必须是字符串或空：
+
+```python
+GLOBAL_BENIGN_EXTRA_FIELDS = frozenset({
+    "reasoning", "explanation", "analysis_reason", "rationale",
+})
+```
+
+如果 `reasoning` 里装的是一个对象，它可能是模型把正经数据放错了位置，这时让校验失败。名单刻意不收 `data`、`result`、`evidence` 这类宽泛名字，理由相同。
+
+## 修不了就让模型自己改
+
+校验失败后，把错误信息作为一条新消息追加进对话，再请求一次：
+
+```python
+messages.append(HumanMessage(
+    f"上一次输出解析失败：{exc}\n请修正后重新输出合法 JSON 对象。"
+))
+```
+
+解析重试默认只有一次。网络类的临时错误另算次数，两者不混在一起。
+
+## 每次补救都要留记录
+
+本地修复有个副作用：问题被藏起来了。所以每次调用都记录动过什么，比如去过围栏、哪些字段做过类型转换、剔除了哪些字段。第一次解析失败也单独记一条，而不是只记最终结果。
+
+有了这些记录，才能回答「换回原模型是不是更划算」这种问题。
+
+## 用回归测试固定边界
+
+修复规则最容易在后续改动中越放越宽，所以「应该失败」的情况和「应该修好」的情况一样要写测试：
+
+- `test_markdown_fence_salvaged`：代码围栏能修
+- `test_dict_for_str_fails`：对象不能转字符串
+- `test_multilist_on_non_multivalue_field_fails`：非多值字段的多元素数组要失败
+- `test_extra_field_forbidden`：名单外的多余字段要失败
+
+## 限制
+
+这套名单是针对观察到的具体偏差写的，换第三个模型大概率会出现新花样。它的价值在于新问题会以校验失败的形式暴露出来，而不是静默写进数据库。
+
+*本文来自企业项目实践，代码做了删减和脱敏。*
