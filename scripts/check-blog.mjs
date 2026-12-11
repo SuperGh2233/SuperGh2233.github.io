@@ -1,0 +1,61 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+
+export function checkBlogMarkdown(source) {
+  const errors = [];
+  const content = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  const frontmatter = content.match(/^---[ \t]*\n[\s\S]*?\n---[ \t]*(?:\n|$)/);
+  if (!frontmatter) return [{ line: 1, message: 'missing YAML frontmatter' }];
+  const start = frontmatter[0].split('\n').length;
+  let fence;
+  let heading = 1;
+  let comment = false;
+  for (const [offset, line] of content.slice(frontmatter[0].length).split('\n').entries()) {
+    const at = start + offset;
+    const block = line.match(/^ {0,3}([`]{3,}|~{3,})(.*)$/);
+    if (fence && block?.[1][0] === fence[0] && block[1].length >= fence.length && !block[2].trim()) {
+      fence = undefined;
+      continue;
+    }
+    if (fence) continue;
+    if (comment) {
+      if (line.includes('*/}') || line.includes('-->')) comment = false;
+      continue;
+    }
+    if (/^\s*(?:\{\/\*|<!--)/.test(line)) {
+      comment = !(line.includes('*/}') || line.includes('-->'));
+      continue;
+    }
+    if (block) {
+      fence = block[1];
+      if (!block[2].trim()) errors.push({ line: at, message: 'fenced code block needs a language (use text for plain output)' });
+      continue;
+    }
+    const h = line.match(/^ {0,3}(#{1,6})(?:\s|$)/);
+    if (!h) continue;
+    const level = h[1].length;
+    if (level < 2 || level > 4 || level > heading + 1) {
+      errors.push({ line: at, message: 'use H2–H4 headings in sequence without skipping levels' });
+    }
+    heading = level;
+  }
+  return errors;
+}
+
+async function main() {
+  const dir = new URL('../src/content/blog/', import.meta.url);
+  const paths = (await readdir(dir, { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile() && /\.mdx?$/.test(entry.name))
+    .map((entry) => pathToFileURL(entry.parentPath + '/' + entry.name));
+  let count = 0;
+  for (const url of paths) {
+    for (const { line, message } of checkBlogMarkdown(await readFile(url, 'utf8'))) {
+      console.error(decodeURIComponent(url.pathname.slice(dir.pathname.length)) + ':' + line + ': ' + message);
+      count++;
+    }
+  }
+  if (count) process.exitCode = 1;
+  else console.log('Blog Markdown: ' + paths.length + ' articles passed.');
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
