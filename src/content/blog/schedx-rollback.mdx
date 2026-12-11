@@ -1,0 +1,95 @@
+---
+title: "策略撤销为什么比应用策略难"
+description: "改调度策略只要写几个值，撤销时进程可能已经退出、PID 被复用、恢复到一半失败。SchedX-Agent 记录每次改动前的值，核对进程身份，并保留没恢复成功的项目。"
+pubDate: 2026-10-21
+tags: ["Linux", "Agent Runtime", "可靠性"]
+relatedProject: schedx-agent
+draft: true
+---
+import Mermaid from '../../components/Mermaid.astro';
+
+让 Agent 调整 Linux 资源策略，写入本身很简单：给某个进程设一个调度类别和权重。麻烦的是撤销。从应用到撤销之间，系统一直在变：
+
+- 目标进程退出了，同一个 PID 分给了别的进程
+- 同一个进程被改过两次
+- 恢复到一半，调度守护进程没响应
+- Agent 自己崩溃重启
+
+**SchedX-Agent 的原则是：改之前记下原值，撤销时先确认对象没换人，恢复失败的记录留下来下次再做。**
+
+## PID 不能当身份
+
+PID 会复用。按 PID 恢复，可能把设置写到一个毫不相干的进程上。
+
+所以记录里同时保存进程的启动时间，它来自 `/proc/<pid>/stat`。撤销前对不上就跳过：
+
+```python
+if row.get("pid_start") and process_start_time(pid) != row["pid_start"]:
+    results.append({"source": source, "pid": pid, "status": "skipped",
+                    "reason": "target_process_exited_or_reused"})
+    continue
+```
+
+跳过是正确结果：原来的进程已经不在，它身上的设置也随之消失了。
+
+## 倒序恢复
+
+同一个进程先从 A 改到 B，又从 B 改到 C。记录是「原值 A」和「原值 B」。必须倒着来：先恢复成 B，再恢复成 A。
+
+倒序还带来一条规则：某个目标较新的一步恢复失败时，不能继续应用它更早的记录，否则状态会跳过中间步骤，之后再重试就乱了。
+
+```python
+for row in reversed(records):
+    key = (scope, target_id)
+    if key in blocked:
+        pending.append(row)
+        continue
+    try:
+        restore(row)
+    except (OSError, RuntimeError):
+        pending.append(row)
+        blocked.add(key)
+```
+
+（为便于阅读做了简化。）
+
+原值为空表示改动前这个目标没有策略，恢复动作是删除，而不是写一个默认值。
+
+## 失败的记录要活过重启
+
+撤销信息只放在内存里，进程一崩就再也恢复不了。所以它写在文件里，写入过程是：
+
+1. 写到同目录的临时文件
+2. `fsync` 落盘
+3. 原子替换原文件
+4. 再对目录 `fsync`
+
+读写期间用文件锁，避免两个进程同时改。恢复完成才删文件；还有失败项时，只把失败项写回去。
+
+<Mermaid label="撤销一条记录的判断过程" chart={`flowchart TD
+  A[读取撤销记录，倒序处理] --> B{属于当前事务?}
+  B -- 否 --> K[保留]
+  B -- 是 --> C{进程启动时间一致?}
+  C -- 否 --> S[跳过：进程已退出或 PID 被复用]
+  C -- 是 --> D{恢复成功并得到确认?}
+  D -- 是 --> R[从记录中移除]
+  D -- 否 --> K
+  K --> W[写回文件，下次重试]`} />
+
+## 只撤销自己改的
+
+记录带有所有者和事务编号。撤销时只处理属于自己这次事务的条目，其他任务的改动原样保留。
+
+## 一部分失败，其余照常
+
+系统里有三类改动：sched_ext 策略、cgroup 设置、进程属性，外加 eBPF 策略。每一类的恢复单独包在 `try` 里，一类抛异常不会阻止另外几类。
+
+最后汇总时，只要有任何一项失败，整个撤销就报告为失败。调度器没有确认的写入也算失败。
+
+## 限制
+
+- **不是事务。** 各类改动没法原子地一起回退，中间状态是可能存在的，能做的是如实报告并支持重试。
+- **跳过依赖启动时间可读。** 记录里没有启动时间时，就只能按 PID 处理。
+- **需要有人再次触发。** 留下的待恢复项不会自己重试。
+
+什么情况下会触发撤销，见 [Canary 验证器怎么做判断](/blog/schedx-canary-verdict/)。项目源码在 [SchedX-Agent 仓库](https://github.com/SuperGh2233/SchedX-Agent)。

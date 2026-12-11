@@ -1,0 +1,88 @@
+---
+title: "刷新页面后，学习计时为什么不会丢？"
+description: "把计时放在前端变量里，刷新就清零。StudyBloom 改为在数据库里记录一段段学习时间，时长随时现算，并用唯一索引和行锁挡住重复开始与重复结束。"
+pubDate: 2026-08-16
+tags: ["前端工程", "PostgreSQL"]
+relatedProject: studybloom
+draft: true
+---
+import Mermaid from '../../components/Mermaid.astro';
+
+做学习计时器，最直觉的写法是 `setInterval` 每秒给一个变量加一。可是手机切到后台后浏览器会放慢定时器，刷新页面变量直接归零，换一台设备更是什么都没有。
+
+**StudyBloom 的做法是前端不保存时长，只保存「从几点学到几点」。** 数据库里每一段学习是一行记录，屏幕上的数字是每次现算出来的。
+
+## 时间段是唯一的事实
+
+一次学习是一个会话（`study_sessions`），会话下面有多个时间段（`study_session_segments`）。开始时插入一段，暂停时给这段填上结束时间，继续时再开一段。
+
+<Mermaid label="一次学习会话里的时间段" chart={`flowchart TD
+  A[开始学习] --> B[插入时间段 1，结束时间为空]
+  B --> C[暂停：时间段 1 写入结束时间]
+  C --> D[继续：插入时间段 2]
+  D --> E[结束：时间段 2 写入结束时间，会话标记完成]`} />
+
+计算时长就是把各段相加。还没结束的那一段，用当前时间当终点：
+
+```ts
+export function segmentSeconds(segment, nowMs = Date.now()) {
+  const start = Date.parse(segment.startedAt);
+  if (!Number.isFinite(start)) return 0;
+  const end = segment.endedAt ? Date.parse(segment.endedAt) : nowMs;
+  if (!Number.isFinite(end)) return 0;
+  return Math.max(0, Math.floor((end - start) / 1000));
+}
+```
+
+这样刷新页面只是重新读一次数据库，再算一遍。定时器被浏览器放慢也没关系，它只负责重画屏幕，不负责记账。[时长计算源码](https://github.com/SuperGh2233/StudyBloom/blob/main/src/utils/studyDuration.ts)
+
+休息时间不插入时间段，所以统计里天然不会混进番茄钟的休息。
+
+## 让数据库挡住重复操作
+
+两个标签页同时点「开始」怎么办？只在前端判断挡不住，所以约束放在数据库：
+
+```sql
+create unique index if not exists study_sessions_one_open_per_user_idx
+  on public.study_sessions (user_id)
+  where ended_at is null;
+
+create unique index if not exists segments_one_open_per_session_idx
+  on public.study_session_segments (session_id)
+  where ended_at is null;
+```
+
+这是部分唯一索引：只对「还没结束」的行要求唯一。每个用户最多一个进行中的会话，每个会话最多一个没结束的时间段，历史记录不受限制。
+
+暂停、继续、结束都通过数据库函数完成，函数先用 `for update` 锁住会话行。重复调用直接返回现状：已经暂停的会话再暂停一次，什么都不会发生。[建表与函数](https://github.com/SuperGh2233/StudyBloom/blob/main/supabase/migrations/20260811000000_add_attendance_and_study_mode.sql)
+
+## 页面睡着时番茄钟到点了
+
+番茄钟设了 25 分钟，手机锁屏一小时后才打开。如果结束时间写成「现在」，这一轮会记成 60 分钟。
+
+会话里存了本阶段应当结束的时刻 `phase_ends_at`。暂停函数发现它已经过去，就把时间段的终点写成 `phase_ends_at`，把这一轮记为完成，会话进入等待状态：
+
+```sql
+if session.mode = 'pomodoro' and session.phase_ends_at is not null
+   and session.phase_ends_at <= now() then
+  if session.current_phase = 'focus' then
+    update public.study_session_segments
+    set ended_at = session.phase_ends_at
+    where session_id = session.id and ended_at is null;
+  end if;
+  -- 会话进入 waiting
+```
+
+另一个收尾规则：结束时累计不足 60 秒的会话记为取消，避免误点产生一堆零碎记录。
+
+## 跨零点怎么算
+
+晚上 11:40 学到凌晨 0:20，应该两天各 20 分钟。统计时按固定的 UTC+8 零点把时间段切开，分别计入各自的日期。数据库里仍然是一段完整记录，切分只发生在统计时。
+
+## 代价和限制
+
+- **自由计时没有上限。** 忘记点结束，开着的时间段会一直计时。番茄钟有 `phase_ends_at` 兜底，自由模式没有。
+- **时区写死为 UTC+8。** 在国内使用没问题，出国后「今天」的边界会不对。
+- **依赖网络。** 状态在服务端，断网时无法开始或暂停。
+
+想验证刷新恢复：开始一次学习，等一分钟后刷新页面，时间应当接着走，而不是从零开始。

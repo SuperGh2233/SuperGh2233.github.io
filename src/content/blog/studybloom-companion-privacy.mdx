@@ -1,0 +1,93 @@
+---
+title: "好友能看到我的什么？把分享范围写进数据库"
+description: "加了好友不等于公开学习记录。StudyBloom 用三档分享级别、行级安全策略和一个只返回聚合结果的数据库函数，让原始记录始终只有本人能读。"
+pubDate: 2026-08-27
+tags: ["PostgreSQL", "权限设计"]
+relatedProject: studybloom
+draft: true
+---
+import Mermaid from '../../components/Mermaid.astro';
+
+StudyBloom 有个「学习搭子」功能：看看对方今天学没学。需求很小，风险不小。学习记录里有任务标题、精确的起止时间，还有打卡位置，这些不应该因为加了个好友就全部露出来。
+
+**做法是搭子根本读不到原始表，只能调用一个函数，拿到按天汇总过的结果。** 能拿到多少，由被看的人决定。
+
+## 三档分享，默认关闭
+
+分享级别按「我 → 某个好友」单独设置：
+
+| 级别 | 对方能看到 |
+|---|---|
+| `none`（默认） | 什么都没有 |
+| `bloom_only` | 每天是否有效学习（累计满 10 分钟） |
+| `summary` | 上一项，加学习分钟数和任务完成数 |
+
+任务标题、起止时刻和位置，任何一档都不返回。
+
+## 为什么不能只在前端过滤
+
+前端拿到完整数据再决定显示什么，等于没有权限控制：打开浏览器开发者工具就能看到原始响应。限制必须在数据离开数据库之前完成。
+
+第一层是行级安全（RLS）。原始学习记录只有本人能读。分享设置表允许双方查看，但只有所有者能改，而且双方必须是已接受的好友：
+
+```sql
+create policy companion_settings_insert_owner on public.companion_settings for insert
+with check (
+  auth.uid() = owner_id
+  and exists (
+    select 1 from public.friendships f
+    where f.status = 'accepted'
+      and ((f.requester_id = owner_id and f.addressee_id = companion_id)
+        or (f.requester_id = companion_id and f.addressee_id = owner_id))
+  )
+);
+```
+
+## 用一个函数作为唯一出口
+
+搭子读数据走 `get_companion_summary()`。它声明为 `security definer`，能越过 RLS 读原始记录，所以函数内部必须自己把关：
+
+<Mermaid label="读取搭子概要时的检查顺序" chart={`flowchart TD
+  A[调用概要函数] --> B{已登录且目标不是自己?}
+  B -- 否 --> X[报错]
+  B -- 是 --> C{日期在最近 7 天内?}
+  C -- 否 --> X
+  C -- 是 --> D{好友关系仍然有效?}
+  D -- 否 --> X
+  D -- 是 --> E{对方给我的分享级别?}
+  E -- none --> F[返回空]
+  E -- bloom_only --> G[只返回是否有效学习]
+  E -- summary --> H[再返回分钟数和任务数]`} />
+
+级别的差异落在返回列上，不满足的字段直接是 `null`：
+
+```sql
+select totals.day,
+  totals.seconds >= 600,
+  case when access_level = 'summary' then floor(totals.seconds / 60.0)::integer else null end,
+  case when access_level = 'summary' then totals.task_completed else null end,
+  case when access_level = 'summary' then totals.task_total else null end
+from totals order by totals.day;
+```
+
+限制最近 7 天，是为了让这个接口只能用来「陪伴」，不能用来翻别人几个月的历史。[迁移文件](https://github.com/SuperGh2233/StudyBloom/blob/main/supabase/migrations/20260816000000_add_companionship.sql)
+
+## 解除好友后要清干净
+
+只删好友关系，之前的分享设置还留在表里，两人重新加上好友时会静默恢复。所以在 `friendships` 表上挂了触发器：关系删除或不再是已接受状态时，同时清掉双方的分享设置、鼓励记录和首页固定搭子。
+
+送花记录也不允许客户端直接写入，并用 `(发送人, 接收人, 日期, 类型)` 唯一约束保证一天一朵。
+
+## 踩过的坑
+
+上线后搭子动态读取报错。原因是三个数据库函数里写了 `timestamp + integer`，PostgreSQL 不支持这个运算，要用 `interval`。这类错误在创建函数时不会报，执行到那一行才暴露。1.0.0 版本修复。
+
+这件事说明：检查迁移脚本文本的测试抓不到函数体的运行时错误。数据库函数需要在真实数据库上实际调用一次。
+
+## 怎样验证权限
+
+准备两个账号 A 和 B 并互加好友：
+
+1. A 不做任何设置，B 查看 A 的概要，应当为空。
+2. A 设为 `bloom_only`，B 只能看到哪几天学过。
+3. A 解除好友，B 再查应当报「好友关系不存在或已失效」。

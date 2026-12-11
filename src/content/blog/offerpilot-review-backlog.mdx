@@ -1,0 +1,88 @@
+---
+title: "停学三天后，复习欠账该怎么排？"
+description: "固定每天复习 3 题，欠账永远还不完；一次全排出来，又会直接劝退。OfferPilot 把当日复习量最多提高到 3 倍，并用纯函数保证重复生成不会叠加任务。"
+pubDate: 2026-09-24
+tags: ["产品设计", "TypeScript"]
+relatedProject: offerpilot
+draft: true
+---
+import Mermaid from '../../components/Mermaid.astro';
+
+OfferPilot 默认每天安排 3 道新题和 3 道复习题。中间停几天，到期的复习会堆起来。
+
+固定每天 3 道，如果每天新到期的题也接近 3 道，欠账就永远消不掉。反过来把 40 道欠账一次摆出来，大多数人会直接关掉页面。
+
+**现在的规则是：到期题超过配额时，当天复习量最多提到配额的 3 倍。**
+
+## 提额规则
+
+```ts
+const REVIEW_BACKLOG_MULTIPLIER = 3;
+
+if (reviewQuota > 0 && reviewCandidates.length > reviewQuota) {
+  reviewQuota = Math.min(
+    reviewCandidates.length,
+    reviewQuota * REVIEW_BACKLOG_MULTIPLIER,
+  );
+}
+```
+
+默认配额下的效果：
+
+| 到期题数 | 当天安排复习 |
+|---:|---:|
+| 2 | 2 |
+| 3 | 3 |
+| 5 | 5 |
+| 40 | 9 |
+
+`reviewQuota > 0` 这个条件是有意的：用户把复习量设成 0，系统不应该自作主张加回来。
+
+## 先复习哪几道
+
+只排得下 9 道时，顺序很重要。排序依次比较：
+
+1. 到期时间早的优先
+2. 核心题优先
+3. 掌握度低的优先
+4. 重要度高的优先
+5. 原始顺序
+
+最后一项看似多余，作用是让结果确定：同样的输入永远得到同样的清单，测试好写，用户刷新页面题目也不会乱跳。[Planner 源码](https://github.com/SuperGh2233/OfferPilot/blob/main/lib/planner/knowledge.ts)
+
+## 新题要过两道门
+
+新题的候选条件更严：必须是核心主问题、属于本周或之前、从没练过，并且**前置知识点已经满足**。比如还没学过基础的知识点，依赖它的进阶题不会出现。
+
+配额还随阶段变化。六周计划的第 5 周最多 1 道新题，其余全部用于复习；第 6 周不再安排新题。
+
+<Mermaid label="每日任务的生成过程" chart={`flowchart TD
+  A[按周次确定新题和复习配额] --> B[扣掉今天已经生成的任务]
+  B --> C[筛出到期复习并排序]
+  C --> D{到期数超过配额?}
+  D -- 是 --> E[配额提高，最多 3 倍]
+  D -- 否 --> F[按原配额]
+  E --> G[筛出前置已满足的新题]
+  F --> G
+  G --> H[复习在前，新题在后]`} />
+
+## 重复生成不能叠加
+
+首页每次打开都可能触发生成。如果每次都按完整配额生成，刷新三次就有三倍任务。
+
+处理方式是把今天已有的任务传进去，先扣掉：
+
+```ts
+const newQuota = Math.max(0, plannedQuotas.newQuota - existingNew);
+let reviewQuota = Math.max(0, plannedQuotas.reviewQuota - existingReview);
+```
+
+配额已经用满时剩余为 0，提额条件不成立，什么都不会再加。
+
+整个 Planner 是纯函数：题目、状态、已有任务和「今天」都由参数传入，函数内部不读时钟也不碰数据库。要测「停学三天」只需要改一下传入的日期。
+
+## 限制
+
+- **3 这个倍数是经验值。** 我没有数据证明它比 2 或 4 更好，它只是在「能还清」和「不劝退」之间的一个折中。
+- **没有考虑当天可用时间。** 周末和工作日给的是同样的量。
+- **欠账很大时仍要很多天。** 40 道到期题即使每天 9 道，也要将近一周，期间还会有新题到期。
