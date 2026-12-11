@@ -1,0 +1,38 @@
+---
+import type { MarkdownHeading } from 'astro';
+import ArticleOutline from './ArticleOutline.astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+---
+
+<div class:list={['project-contents', headings.length > 0 && 'project-contents-indexed']}>
+  {headings.length > 0 && (
+    <aside class="project-contents-aside">
+      <details open>
+        <summary>本页目录</summary>
+        <ArticleOutline headings={headings} label="项目章节" />
+      </details>
+    </aside>
+  )}
+  <div class="project-contents-body">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .project-contents-body { min-width: 0; }
+  .project-contents-indexed { display: grid; gap: clamp(24px, 5vw, 64px); }
+  .project-contents-aside details { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+  .project-contents-aside summary { color: var(--ink); font-weight: 700; cursor: pointer; }
+  .project-contents-aside :global(nav) { font-size: 14px; }
+  .project-contents-body :global([id]) { scroll-margin-top: 132px; }
+  @media (min-width: 920px) {
+    .project-contents-indexed { grid-template-columns: clamp(150px, 18vw, 220px) minmax(0, 1fr); align-items: start; }
+    .project-contents-aside { position: sticky; top: 104px; }
+    .project-contents-body :global([id]) { scroll-margin-top: 110px; }
+  }
+</style>

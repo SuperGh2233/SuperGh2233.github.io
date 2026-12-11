@@ -3,11 +3,12 @@ import type { MarkdownHeading } from 'astro';
 
 interface Props {
   headings: MarkdownHeading[];
+  label?: string;
 }
 
-const { headings } = Astro.props;
+const { headings, label = '文章章节' } = Astro.props;
 ---
-<nav aria-label="文章章节">
+<nav aria-label={label}>
   <ol>
     {headings.map(({ slug, text, depth }) => (
       <li class:list={[depth === 3 && 'outline-subsection']}>

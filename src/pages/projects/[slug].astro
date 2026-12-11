@@ -4,6 +4,7 @@ import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CaseOverview from '../../components/CaseOverview.astro';
 import ProjectShowcase from '../../components/ProjectShowcase.astro';
+import ProjectContents from '../../components/ProjectContents.astro';
 import { getProjects, hasProjectShowcase } from '../../lib/projects';
 
 export async function getStaticPaths() {
@@ -14,7 +15,8 @@ export async function getStaticPaths() {
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
 const { project } = Astro.props;
-const { Content } = await render(project);
+const { Content, headings } = await render(project);
+const sections = headings.filter(({ depth }) => depth === 2);
 const { title, heading, description, summary, seoDescription, repo, site, meta, visual } = project.data;
 const pageHeading = heading ?? title;
 const showcase = hasProjectShowcase(project);
@@ -25,7 +27,7 @@ const showcase = hasProjectShowcase(project);
   image={visual?.type === 'image' ? visual.src.src : undefined}
 >
   {showcase ? (
-    <ProjectShowcase project={project}>
+    <ProjectShowcase project={project} headings={sections}>
       <Content />
     </ProjectShowcase>
   ) : (
@@ -49,8 +51,12 @@ const showcase = hasProjectShowcase(project);
 
       <CaseOverview project={project} />
       <section class="section">
-        <div class="container prose case-body">
-          <Content />
+        <div class="container">
+          <ProjectContents headings={sections}>
+            <div class="prose case-body">
+              <Content />
+            </div>
+          </ProjectContents>
         </div>
       </section>
     </>

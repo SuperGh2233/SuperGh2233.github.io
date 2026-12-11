@@ -1,18 +1,27 @@
 ---
+import type { MarkdownHeading } from 'astro';
 import ProjectVisual from './ProjectVisual.astro';
+import ProjectContents from './ProjectContents.astro';
 import { getPublishedPosts, postHref } from '../lib/blog';
 import type { Project } from '../lib/projects';
 
 interface Props {
   project: Project;
+  headings: MarkdownHeading[];
 }
 
-const { project } = Astro.props;
+const { project, headings } = Astro.props;
 const { heading, title, summary, description, status, inProgress, tags, visual, takeaways, meta, repo, site, showcase, links } = project.data;
 const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.relatedProject?.id === project.id);
+const hasResources = meta.length > 0 || links.length > 0 || relatedPosts.length > 0;
+const contents = showcase ? [] : [
+  ...(takeaways.length ? [{ depth: 2, slug: 'showcase-highlights', text: '项目亮点' }] : []),
+  ...headings,
+  ...(hasResources ? [{ depth: 2, slug: 'showcase-resources-title', text: '项目资料' }] : []),
+];
 ---
 
-<article class="project-showcase">
+<article class:list={['project-showcase', !showcase && 'project-showcase-editorial']}>
   <section class="showcase-hero" aria-labelledby="showcase-title">
     <div class="container">
       <a class="text-link showcase-back" href="/projects/"><span aria-hidden="true">←</span> 全部项目</a>
@@ -33,12 +42,17 @@ const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.rela
             {repo && <a class="text-link" href={repo} target="_blank" rel="noreferrer">GitHub 源码 <span aria-hidden="true">↗</span></a>}
           </div>
         </div>
-        {visual && <ProjectVisual visual={visual} detail hero />}
+        {visual && (
+          <div class="showcase-visual">
+            <ProjectVisual visual={visual} detail hero />
+          </div>
+        )}
       </div>
     </div>
   </section>
 
   <div class="container showcase-content">
+    <ProjectContents headings={contents}>
     {takeaways.length > 0 && (
       <section aria-labelledby="showcase-highlights">
         <h2 id="showcase-highlights">项目亮点</h2>
@@ -54,7 +68,7 @@ const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.rela
       <slot />
     </section>
 
-    {(meta.length > 0 || links.length > 0 || relatedPosts.length > 0) && (
+    {hasResources && (
       <section class="showcase-resources" aria-labelledby="showcase-resources-title">
         <h2 id="showcase-resources-title">项目资料</h2>
         {meta.length > 0 && (
@@ -73,6 +87,7 @@ const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.rela
         )}
       </section>
     )}
+    </ProjectContents>
   </div>
 </article>
 
@@ -88,8 +103,11 @@ const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.rela
   .showcase-actions { gap: 10px 14px; margin-top: 24px; }
   .showcase-intro :global(.project-visual-photo) { border: 1px solid var(--line); box-shadow: 0 36px 60px -28px var(--shadow); }
   .showcase-content { padding-block: 64px 0; }
-  .showcase-content > section + section { margin-top: 72px; }
-  .showcase-content > section > h2 { margin-bottom: 8px; font-size: clamp(28px, 3.4vw, 38px); font-weight: 700; }
+  .showcase-content section + section { margin-top: clamp(36px, 6vw, 72px); }
+  .showcase-content section > h2 { margin-bottom: 8px; font-size: clamp(28px, 3.4vw, 38px); font-weight: 700; }
+  .project-showcase-editorial .showcase-hero { background: var(--surface-soft); }
+  .project-showcase-editorial .showcase-visual { min-width: 0; padding: clamp(10px, 2vw, 18px); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+  .project-showcase-editorial .showcase-visual :global(.project-visual-photo) { box-shadow: none; }
   .showcase-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
   .showcase-highlights > div { padding: 24px 26px; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--surface); }
   dt { margin-bottom: 4px; font-weight: 700; }
