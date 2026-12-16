@@ -1,0 +1,38 @@
+---
+title: "Hao CLI · 压缩一轮对话以后，还能找到失败日志吗？"
+description: "从 Hao CLI 的测试用例出发，在摘要里分别找文件引用、当前任务和待核对项。把原文留在可回查的位置，恢复时先看引用，再按需要取内容。"
+pubDate: 2026-12-13
+tags: ["Hao CLI","AI","工程实践"]
+relatedProject: hao-cli
+draft: false
+---
+
+## 遇到了什么问题
+
+一份构建日志很长，下一轮只记得“测试还没过”。接手的人需要的是日志在哪、正在查哪一步、接下来要验证什么。
+
+这次的选题来自 [Show HN: Local agent memory that learns from agent trajectories, in Rust](https://news.ycombinator.com/item?id=50856791)。采集时，Hacker News 上这条线索有 12 分。对应到 Hao CLI，我关注的是「memory」这个线索。讨论长期记忆时，可以先把“记住了”拆成两个动作，保留线索和找回原文。
+
+**压缩一轮对话以后，还能找到失败日志吗？**
+
+## 怎样拆开验证
+
+在摘要里分别找文件引用、当前任务和待核对项。把原文留在可回查的位置，恢复时先看引用，再按需要取内容。
+
+在 [ContextRecoveryTest 的这组断言](https://github.com/SuperGh2233/AgentCli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/memory/ContextRecoveryTest.java#L25-L63) 中，测试检查摘要包含外置文件引用、当前任务和未完成的校验项，也检查旧正文和越界文件名没有混进摘要。
+
+## 怎样复现
+
+在 Hao CLI 的项目根目录，用对应版本（841d3c284f）和已安装依赖的开发环境运行以下命令。
+
+~~~bash
+mvn -DskipTests=false -Dtest=ContextRecoveryTest test
+~~~
+
+给历史内容加一个唯一标记，把文件引用保留下来。压缩后查两次，先确认能定位文件，再确认摘要里搜不到那段标记。
+
+## 证据能说明什么
+
+这里核对的是测试源码，尚未记录这次复现的运行结果。这组断言覆盖的是信息有没有保留。任务最终完成率和长对话开销需要用相同输入另测。
+
+{/* 人工审核：核对热点原文、代码版本和运行结果。发布前重新确定日期，保留未实测项。 */}
