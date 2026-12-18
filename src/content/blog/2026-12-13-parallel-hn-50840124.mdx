@@ -1,36 +1,90 @@
 ---
 title: "并行工具调用完成顺序变了，返回值怎样对齐请求"
-description: "并行工具调用可能按不同顺序完成，完成先后不应悄悄改变返回值对应关系。Hao CLI 的用例检查调用编号、交付顺序和未启动任务，提供了可复核的对照点。"
+description: "并行工具调用的完成先后不固定，返回列表却要和请求一一对应。本文结合 Hao CLI 的实现和一条乱序完成加中途取消的测试，说明结果顺序由什么决定、测试实际核对了什么。"
 pubDate: 2026-12-13
+updatedDate: 2026-12-18
 tags: ["Hao CLI","AI","工程实践"]
 relatedProject: hao-cli
 draft: false
 ---
+import Mermaid from '../../components/Mermaid.astro';
 
 ## 遇到了什么问题
 
-四项工具调用依次发出，偏偏第四项先完成。如果程序按完成先后把结果塞回数组，第一条请求就可能拿到第四项的值。Hao CLI 的测试围绕这个错位风险，分别观察实际调用次数、结果交付顺序和未启动的任务，避免把执行快慢与结果归属混为一谈。
+模型一次发出多项工具调用，执行器并行跑完后要把结果按请求顺序交回去。各项耗时不同，完成先后不固定。如果程序按完成先后把结果追加进列表，第一条请求就可能拿到别的调用的结果。
 
-选题线索来自 [Four coding agents were a crowd, so I built Tirion. It&#39;s free](https://news.ycombinator.com/item?id=50840124)。热点标题提到为应对多个编程助手而构建工具，可以引出并行调度如何保留每项结果与请求的对应关系。它没有说明 Hao CLI 或该标题所指工具的调度表现，本文的范围仅限 Hao CLI 这条用例。
+Hao CLI 有一条测试专门制造这种乱序：一次发出六项调用，其中四项开始执行，中途取消，第四项最先完成，剩下两项没有启动。下文先看实现怎样保证顺序，再看这条测试核对了什么、没核对什么。文中代码对应 [Hao CLI 提交 841d3c2](https://github.com/SuperGh2233/Haocli/commit/841d3c284f75a9e0098aae6f676317eb8aad1121)，之后的版本可能调整。
 
-## 怎样拆开验证
+## 结果顺序由什么决定
 
-判断时给每次调用保留编号，再把编号与交付的结果对照。用例安排第四项先结束，同时核对调用次数为四次，并单独检查两项未启动任务。常见误判是看到结果都已返回，就认为顺序正确；只有结果值与请求编号对应，才能排除按完成顺序错装的问题。
+并行执行在 `ToolRegistry.executeInParallel` 里。它把每项调用包装成一个任务，用 `invokeAll` 一次提交。`invokeAll` 返回的 `Future` 列表与提交顺序一致，和任务谁先完成无关。收集结果时按下标 `i` 读取 `futures.get(i)`，并与 `invocations.get(i)` 配对：
 
-在 [ToolRegistryToolStartGateTest 的这组断言](https://github.com/SuperGh2233/AgentCli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/tool/ToolRegistryToolStartGateTest.java#L60-L110) 中，用例让第四项先结束，核对真实调用次数为四次，核对交付顺序和请求编号一致，并单独检查没有启动的两项。
+~~~java
+List<Future<ToolExecutionResult>> futures = executor.invokeAll(tasks, timeout, TimeUnit.SECONDS);
+for (int i = 0; i < futures.size(); i++) {
+    ToolInvocation invocation = invocations.get(i);
+    Future<ToolExecutionResult> future = futures.get(i);
+    results.add(future.get());   // 按提交下标取，不按完成先后取
+}
+~~~
+
+所以返回列表的顺序由提交顺序决定。反过来，如果改用 `CompletionService.take()` 逐个取结果，拿到的就是按完成先后排列的列表，开头说的错位就会出现。
+
+线程池大小是 `Math.min(调用数, MAX_PARALLEL_TOOLS)`，[`MAX_PARALLEL_TOOLS` 为 4](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/main/java/com/haocli/tool/ToolRegistry.java#L60)。六项调用时，前四项占满线程，第五、六项在队列里等待。
+
+## 测试怎样制造乱序
+
+[`parallelWorkersClaimAtEntryAndKeepOrderAfterOutOfOrderCompletion`](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/tool/ToolRegistryToolStartGateTest.java#L60-L110) 用 `CountDownLatch` 控制每项何时结束，而不是靠等待时长碰运气：
+
+<Mermaid label="六项调用的执行时序" chart={`sequenceDiagram
+  participant T as 测试
+  participant P as 线程池 4 线程
+  participant G as 启动闸门
+  T->>P: 提交 first 到 sixth 共 6 项
+  P->>G: first 到 fourth 通过闸门并开始执行
+  Note over P: fifth 和 sixth 排队
+  T->>T: 等 4 项都开始后取消
+  T->>P: 放行 fourth，它最先完成
+  P->>G: fifth 和 sixth 取到空闲线程
+  G-->>P: 已取消，拒绝启动
+  T->>P: 放行 first 到 third
+  P-->>T: 按 first 到 sixth 的原顺序返回 6 条结果`} />
+
+第五、六项是在第四项让出线程之后才轮到的。这时取消已经发生，启动闸门在进入工具之前拒绝了它们，所以它们的结果是“未启动”，工具本身没有被调用。
+
+测试最后的断言是：
+
+- 工具实际被调用 4 次；
+- 完成记录里第一项是 `fourth`，说明确实发生了乱序完成；
+- 返回结果的 `id` 顺序与请求顺序 `first` 到 `sixth` 完全一致；
+- 前四项成功，结果以 `real:` 开头；后两项失败，结果包含“未启动”。
+
+## 测试没有核对什么
+
+第三条断言只比较了结果的 `id` 顺序，第四条只检查结果以 `real:` 开头，没有检查 `first` 这一项拿到的内容是不是 `real:{"id":"first"}`。在当前实现里，结果对象由 `ToolExecutionResult.completed(invocation, output, ...)` 在同一个任务里生成，`id` 和内容来自同一次调用，不太可能错开。但如果以后改了结果的组装方式，现有断言发现不了“编号对、内容错”的情况。要让测试真正守住标题里的“返回值对齐”，可以补一条：
+
+~~~java
+assertTrue(results.subList(0, 4).stream()
+        .allMatch(r -> r.result().equals("real:{\"id\":\"" + r.id() + "\"}")));
+~~~
+
+另外，这条测试只覆盖了一种组合：6 项调用、4 个线程、第四项先完成、中途取消。顺序正确也不说明并行执行更快，耗时和吞吐需要另外测量。
 
 ## 怎样复现
 
-在 Hao CLI 的项目根目录，用对应版本（841d3c284f）和已安装依赖的开发环境运行以下命令。
+在 Hao CLI 项目根目录切到 `841d3c284f`，用 JDK 17 或更高版本运行：
 
 ~~~bash
 mvn -DskipTests=false -Dtest=ToolRegistryToolStartGateTest test
 ~~~
 
-保持输入列表不变，按顺序查看执行完成列表、调用编号列表和对外返回列表。改变每项等待时间后，完成列表可以随耗时变化，再核对调用编号与返回值的对应关系是否仍保持。若返回列表也随完成先后改变，或实际调用次数与用例设定不符，应继续检查结果收集和任务启动路径。
+Hao CLI 的 `pom.xml` 默认 `skipTests=true`，不加 `-DskipTests=false` 会直接跳过测试。成功时应看到：
 
-## 证据能说明什么
+~~~text
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+~~~
 
-这里核对的是测试源码，尚未记录这次复现的运行结果。返回次序正确只能说明结果对应关系符合用例预期，不能说明执行更快或整体吞吐量更高。后续需在相同资源限制下测量耗时和吞吐，并覆盖不同等待时间与任务数量。
+2026 年 12 月 18 日在该提交上用 JDK 25.0.4 和 Maven 3.10.0 复跑，结果同上。这个测试类共 4 个用例，本文讨论的是其中一个。
 
-{/* 审核时请核对原始资料、代码版本和复现结果。 */}
+如果想亲眼看到错位，可以临时把 `executeInParallel` 的收集逻辑改成按完成先后取结果，再运行这条测试。按上面的时序推算，第三条断言应当失败，返回的第一项会变成 `fourth`（这一改法本文没有实测）。
