@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import WorkStage from '../components/WorkStage.astro';
 import NotesSection from '../components/NotesSection.astro';
 import HaoTerminal from '../components/HaoTerminal.astro';
-import ParticleHero from '../components/ParticleHero.astro';
+import HomeHero from '../components/HomeHero.astro';
 import Icon from '../components/Icon.astro';
 import { getPublishedPosts } from '../lib/blog';
 import { getProjects, projectHref } from '../lib/projects';
@@ -26,7 +26,7 @@ const notePosts = [
 ].slice(0, 7);
 ---
 <BaseLayout>
-  <ParticleHero />
+  <HomeHero projects={selectedProjects} />
   <section class="career">
     <div class="container">
       <nav class="career-links" aria-label="经历速览">

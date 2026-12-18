@@ -12,8 +12,12 @@ const svg = renderMermaidSVG(chart, {
   bg: 'light-dark(#fff, #0b0f13)', fg: 'light-dark(#0a1215, #edf3f5)',
   surface: 'light-dark(#e5f3f4, #0c1f23)', border: 'light-dark(#9fcfd4, #2a5a60)',
   line: 'light-dark(#4f6b72, #8fb3ba)', accent: 'light-dark(#0a7480, #7fdbe4)',
+  // 连线标签等次要文字；不传时库会调成很淡的灰，深色下难读
+  muted: 'light-dark(#46585f, #a9b8be)',
 }).replace(/^\s*@import url\(.+?\);/gm, '').replace('<style>', '<style>svg{color-scheme:light dark}');
 const [, width, height] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) ?? [];
+// 时序图排得窄、文字只有 11px，放大到约 14px；超出正文宽度时仍由 max-width 收回
+const zoom = /^\s*sequenceDiagram\b/.test(chart) ? 1.3 : 1;
 const source = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
 const graph = /^\s*(flowchart|graph)\b/.test(chart) ? parseMermaid(chart) : undefined;
 const text = graph?.edges.map(({ source, target, label, hasArrowStart }) => {
@@ -27,7 +31,7 @@ const text = graph?.edges.map(({ source, target, label, hasArrowStart }) => {
     {label}
     <button class="expand" type="button" aria-haspopup="dialog" hidden>放大查看 <Icon name="external" size={15} /></button>
   </figcaption>
-  <img class="diagram" src={source} alt={label} width={Math.ceil(Number(width))} height={Math.ceil(Number(height))} />
+  <img class="diagram" src={source} alt={label} width={Math.ceil(Number(width) * zoom)} height={Math.ceil(Number(height) * zoom)} />
   <span class="sr-only">{text ?? chart}</span>
   <dialog aria-label={label}>
     <div class="viewer-bar">
@@ -51,7 +55,7 @@ const text = graph?.edges.map(({ source, target, label, hasArrowStart }) => {
   figcaption, .viewer-bar, .tools, button:not([hidden]) { display: flex; align-items: center; gap: 8px; }
   figcaption, .viewer-bar { justify-content: space-between; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
   figcaption { margin: 0 3px 12px; text-wrap: balance; }
-  .diagram { display: block; margin-inline: auto; max-width: 100%; border-radius: 0; }
+  .diagram { display: block; margin-inline: auto; max-width: 100%; height: auto; border-radius: 0; }
   .interactive .diagram { cursor: zoom-in; }
   button { flex: none; min-height: 36px; justify-content: center; color: var(--accent); }
   .expand { font-size: 13px; gap: 4px; }

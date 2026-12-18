@@ -1,23 +1,18 @@
 ---
 import Icon from './Icon.astro';
 import ProjectVisual from './ProjectVisual.astro';
-import { projectDemo, projectDetailLabel, projectHref, type Project } from '../lib/projects';
+import { projectDemo, projectDetailLabel, projectHref, shortTitle, type Project } from '../lib/projects';
 
 interface Props { projects: Project[]; others: Project[]; internshipId?: string }
 const { projects, others, internshipId } = Astro.props;
 
-// 把“83.6%”“减少约 51%”“≈ 10%”拆成 前缀 / 数字 / 后缀，只让数字计数。
-const splitMetric = (value: string) => {
-  const m = value.match(/^(.*?)(\d+(?:\.\d+)?)(.*)$/);
-  return m ? { pre: m[1], num: m[2], post: m[3] } : { pre: value, num: '', post: '' };
-};
-const short = (title: string) => title.replace(/系统$/, '').replace(/智能检索与辅助生成/, '检索').replace(/企业文献智能/, '文献');
+// 关键数字放在首屏的“可核对的结果”里，这里只讲项目本身。
 ---
 <div class="work-stage" data-work-stage>
   <div class="tabs" role="tablist" aria-label="代表项目">
     {projects.map((p, i) => (
       <button type="button" role="tab" id={'work-tab-' + p.id} aria-controls={'work-panel-' + p.id} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
-        <span class="tab-index">{String(i + 1).padStart(2, '0')}</span>{short(p.data.title)}
+        <span class="tab-index">{String(i + 1).padStart(2, '0')}</span>{shortTitle(p.data.title)}
       </button>
     ))}
     <span class="tab-ink" aria-hidden="true"></span>
@@ -26,8 +21,6 @@ const short = (title: string) => title.replace(/系统$/, '').replace(/智能检
   {projects.map((p, i) => {
     const href = projectHref(p);
     const demo = projectDemo(p);
-    const metric = p.data.metric;
-    const parts = metric && splitMetric(metric.value);
     return (
       <article class="panel" role="tabpanel" id={'work-panel-' + p.id} aria-labelledby={'work-tab-' + p.id} data-index={i}>
         <span class="anchor" id={p.id === internshipId ? 'internship' : undefined}></span>
@@ -36,12 +29,6 @@ const short = (title: string) => title.replace(/系统$/, '').replace(/智能检
           <h3 id={p.data.spotlight ? 'current-project-title' : undefined}><a href={href}>{p.data.title}</a></h3>
           <span class="panel-status">{p.data.status}</span>
           <p>{p.data.homeNote || p.data.description}</p>
-          {metric && parts && (
-            <a class="metric" href={href + metric.anchor}>
-              <span class="metric-value">{parts.pre.trim() && <span class="affix">{parts.pre}</span>}<span data-count={parts.num}>{parts.num}</span>{parts.post}</span>
-              <span class="metric-label">{metric.context} · {metric.label} <Icon name="arrow" size={13} /></span>
-            </a>
-          )}
           <div class="panel-actions">
             <a class="button button-primary" href={href}>{projectDetailLabel(p)} <Icon name="arrow" size={16} /></a>
             {demo && <a class="button" href={demo.href}><Icon name="play" size={14} /> {demo.label}</a>}
@@ -71,30 +58,10 @@ const short = (title: string) => title.replace(/系统$/, '').replace(/智能检
 </div>
 
 <script>
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const stage of document.querySelectorAll<HTMLElement>('[data-work-stage]')) {
     const tabs = Array.from(stage.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     const panels = Array.from(stage.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
     const ink = stage.querySelector<HTMLElement>('.tab-ink');
-    const counted = new WeakSet<Element>();
-    let seen = false; // 区块进入视口之前不计数，免得在屏幕外就数完了
-
-    const count = (panel: HTMLElement) => {
-      if (!seen || reduced) return;
-      for (const el of panel.querySelectorAll<HTMLElement>('[data-count]')) {
-        if (counted.has(el)) continue;
-        counted.add(el);
-        const target = el.dataset.count!;
-        const digits = target.split('.')[1]?.length ?? 0;
-        const end = parseFloat(target), start = performance.now(), dur = 1300;
-        const step = (now: number) => {
-          const k = Math.min(1, (now - start) / dur), e = 1 - (1 - k) ** 3;
-          el.textContent = (end * e).toFixed(digits);
-          if (k < 1) requestAnimationFrame(step); else el.textContent = target;
-        };
-        requestAnimationFrame(step);
-      }
-    };
     const moveInk = (tab: HTMLElement) => {
       if (!ink) return;
       ink.style.width = tab.offsetWidth + 'px';
@@ -105,7 +72,6 @@ const short = (title: string) => title.replace(/系统$/, '').replace(/智能检
       panels.forEach((p, k) => { p.hidden = k !== i; });
       moveInk(tabs[i]);
       if (focus) tabs[i].focus();
-      count(panels[i]);
     };
     tabs.forEach((t, i) => {
       t.addEventListener('click', () => select(i));
@@ -114,7 +80,6 @@ const short = (title: string) => title.replace(/系统$/, '').replace(/智能检
         if (d) { e.preventDefault(); select((i + d + tabs.length) % tabs.length, true); }
       });
     });
-    // 从 #internship 等锚点进入时切到对应项目
     // 从 #internship 等锚点进入（或页内跳转）时，切到包含该锚点的项目
     const panelForHash = () => {
       const hash = /^#[\w-]+$/.test(location.hash) ? location.hash : '';
@@ -128,12 +93,6 @@ const short = (title: string) => title.replace(/系统$/, '').replace(/智能检
       select(i);
       panels[i].querySelector(location.hash)?.scrollIntoView();
     });
-    new IntersectionObserver(([e], io) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      seen = true;
-      count(panels[tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true')]);
-    }, { threshold: 0.35 }).observe(stage);
     new ResizeObserver(() => moveInk(tabs.find((t) => t.getAttribute('aria-selected') === 'true')!)).observe(stage);
   }
 </script>
@@ -163,14 +122,6 @@ const short = (title: string) => title.replace(/系统$/, '').replace(/智能检
   .panel-status { display: block; margin-top: 8px; color: var(--muted); font: 500 13px var(--mono); }
   p { margin-top: 18px; color: var(--body); font-size: 15px; line-height: 1.9; text-wrap: pretty; }
 
-  .metric { display: block; margin-top: 26px; padding: 16px 0 14px; border-block: 1px solid var(--line); }
-  .metric-value {
-    display: block; font: 600 clamp(36px, 4vw, 54px)/1.1 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums;
-    background: linear-gradient(90deg, var(--ink), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .affix { margin-inline-end: .2em; font-family: var(--sans); font-size: .42em; font-weight: 550; letter-spacing: 0; vertical-align: .55em; }
-  .metric-label { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--muted); font-size: 13px; transition: color .2s ease; }
-  .metric:hover .metric-label { color: var(--accent); }
   .panel-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
 
   .panel-visual { position: relative; padding: 14px; border: 1px solid var(--line); border-radius: 4px; background: color-mix(in srgb, var(--surface) 60%, transparent); }

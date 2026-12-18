@@ -21,12 +21,9 @@ const fmt = (d: Date) => isoDate(d).replaceAll('-', '.');
 ---
 <div class="notes">
   <div class="notes-aside">
-    <div class="emblem" data-particle-emblem data-emblem="book" aria-hidden="true">
-      <canvas></canvas>
-    </div>
     {featured && (
       <article class="featured">
-        <span class="meta"><time datetime={isoDate(featured.data.pubDate)}>{fmt(featured.data.pubDate)}</time> / 实验复盘</span>
+        <span class="meta"><span class="kicker">推荐阅读</span><time datetime={isoDate(featured.data.pubDate)}>{fmt(featured.data.pubDate)}</time> / 实验复盘</span>
         <h3><a href={postHref(featured)}>{featured.data.title}</a></h3>
         <p>{featured.data.description}</p>
         <a class="text-link" href={postHref(featured)}>阅读全文 · 约 {readingMinutes(featured.body)} 分钟 <Icon name="arrow" size={15} /></a>
@@ -57,9 +54,6 @@ const fmt = (d: Date) => isoDate(d).replaceAll('-', '.');
 </div>
 
 <script>
-  import { mountParticleHero } from '../scripts/particles';
-  document.querySelectorAll<HTMLElement>('[data-particle-emblem]').forEach((el) => mountParticleHero(el));
-
   for (const group of document.querySelectorAll<HTMLElement>('[data-chips]')) {
     const list = group.parentElement!.querySelector<HTMLElement>('[data-notes-list]')!;
     const empty = group.parentElement!.querySelector<HTMLElement>('[data-notes-empty]');
@@ -83,14 +77,11 @@ const fmt = (d: Date) => isoDate(d).replaceAll('-', '.');
 <style>
   .notes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 88px); align-items: start; }
   .notes-aside { position: sticky; top: calc(var(--header-height) + 32px); }
-  .emblem {
-    --particle: light-dark(#18323a, #e6f1f4);
-    --particle-accent: light-dark(#0a7480, #7fdbe4);
-    position: relative; aspect-ratio: 16 / 10; margin-bottom: 8px;
-    background: radial-gradient(50% 50% at 50% 55%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
+  .featured {
+    padding: clamp(24px, 3vw, 36px); border: 1px solid var(--line); border-radius: 8px;
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
   }
-  .emblem canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  html:not(.js) .emblem { display: none; }
+  .kicker { margin-inline-end: 12px; padding-inline-end: 12px; border-inline-end: 1px solid var(--line-strong); color: var(--accent); letter-spacing: .12em; }
   .meta { color: var(--muted); font: 500 12px var(--mono); letter-spacing: .04em; }
   .featured h3 { margin-top: 10px; font-size: clamp(22px, 2.2vw, 28px); font-weight: 650; line-height: 1.45; }
   .featured h3 a:hover { color: var(--accent); }
@@ -120,7 +111,6 @@ const fmt = (d: Date) => isoDate(d).replaceAll('-', '.');
   @media (max-width: 900px) {
     .notes { grid-template-columns: minmax(0, 1fr); }
     .notes-aside { position: static; }
-    .emblem { aspect-ratio: 2 / 1; }
     .list a::before { content: none; }
   }
   @media (max-width: 600px) {

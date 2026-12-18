@@ -338,7 +338,7 @@ a.tag:hover { background: var(--accent-soft); border-color: var(--accent-line); 
 @view-transition { navigation: auto; }
 ::view-transition-group(root) { animation-duration: .15s; }
 @keyframes rise { from { transform: translateY(6px); opacity: .75; } }
-.particle-hero .intro, .page-hero .container { animation: rise .6s var(--ease-out); }
+.home-hero .hero-grid, .page-hero .container { animation: rise .6s var(--ease-out); }
 
 @media (max-width: 900px) {
   .split { grid-template-columns: minmax(0, 1fr); gap: 28px; }
