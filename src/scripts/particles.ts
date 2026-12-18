@@ -224,10 +224,10 @@ export function mountParticleHero(root: HTMLElement) {
       if (reduced) draw(performance.now());
       return;
     }
-    // 宽屏：形状在右侧；窄屏：形状在文字上方的留白里（与 CSS 的 padding-top 对应）
+    // 宽屏：形状在右上，给右下角说明留位；窄屏：形状在文字上方的留白里（与 CSS 的 padding-top 对应）
     cx = wide ? w * 0.68 : w * 0.5;
-    cy = wide ? h * 0.4 : Math.min(w * 0.68, 360) / 2 + 8;
-    scale = wide ? Math.min(w * 0.19, h * 0.38) : Math.min(w * 0.31, 150);
+    cy = wide ? h * 0.33 : Math.min(w * 0.52, 240) / 2 + 8;
+    scale = wide ? Math.min(w * 0.18, h * 0.3) : Math.min(w * 0.24, 112);
     if (reduced) draw(performance.now());
   };
 
