@@ -3,37 +3,34 @@ import type { InferGetStaticPropsType } from 'astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PostArchive from '../../../components/PostArchive.astro';
 import IndexRail from '../../../components/IndexRail.astro';
-import TagCloud from '../../../components/TagCloud.astro';
-import { collectTags, getPublishedPosts, postTags, tagSlug } from '../../../lib/blog';
+import TopicNav from '../../../components/TopicNav.astro';
+import { collectTopics, getPublishedPosts } from '../../../lib/blog';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
-  const tags = collectTags(posts);
-  return tags.map(([tag]) => {
-    const slug = tagSlug(tag);
-    return {
-      params: { tag: slug },
-      props: { tag, tags, posts: posts.filter((post) => postTags(post).has(slug)) },
-    };
-  });
+  const topics = collectTopics(posts);
+  return topics.map(([topic]) => ({
+    params: { topic: topic.id },
+    props: { topic, topics, total: posts.length, posts: posts.filter((post) => post.data.topic === topic.id) },
+  }));
 }
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
-const { tag, tags, posts } = Astro.props;
+const { topic, topics, total, posts } = Astro.props;
 ---
-<BaseLayout title={`标签：${tag}`} description={`标签「${tag}」下的 ${posts.length} 篇技术文章。`}>
+<BaseLayout title={topic.label} description={`${topic.description}共 ${posts.length} 篇技术文章。`}>
   <section class="page-hero">
     <div class="container">
       <a class="text-link" href="/blog/"><span aria-hidden="true">←</span> 全部文章</a>
-      <h1>{tag}</h1>
-      <p>共 {posts.length} 篇文章。</p>
+      <h1>{topic.label}</h1>
+      <p>{topic.description}共 {posts.length} 篇。</p>
     </div>
   </section>
   <section class="section">
     <div class="container split">
-      <IndexRail title="按标签浏览">
-        <TagCloud tags={tags} current={tag} />
+      <IndexRail title="按主题浏览">
+        <TopicNav topics={topics} total={total} current={topic.id} />
       </IndexRail>
       <div class="blog-main">
         <PostArchive posts={posts} />

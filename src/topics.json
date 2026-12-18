@@ -1,0 +1,22 @@
+[
+  {
+    "id": "agent-runtime",
+    "label": "Agent 运行时",
+    "description": "Agent 循环、上下文、权限和工具调用怎样设计，以及每个取舍的代价。"
+  },
+  {
+    "id": "eval-reliability",
+    "label": "评测与可靠性",
+    "description": "怎样证明系统真的做对了：评测对照、故障注入、回归测试和上线校验。"
+  },
+  {
+    "id": "llm-engineering",
+    "label": "LLM 工程",
+    "description": "模型输出解析、评分和推理服务这类直接和模型打交道的工程问题。"
+  },
+  {
+    "id": "app-engineering",
+    "label": "应用开发",
+    "description": "产品功能背后的数据模型、前端状态和权限设计。"
+  }
+]

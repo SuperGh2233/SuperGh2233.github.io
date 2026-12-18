@@ -503,15 +503,17 @@
           "time_format": false
         },
         {
-          "name": "tags",
-          "label": "标签",
-          "widget": "list",
-          "required": false,
-          "field": {
-            "name": "tag",
-            "label": "标签",
-            "widget": "string"
-          }
+          "name": "topic",
+          "label": "主题",
+          "hint": "每篇文章只选一个；选项与 src/topics.json 保持一致",
+          "widget": "select",
+          "required": true,
+          "options": [
+            { "label": "Agent 运行时", "value": "agent-runtime" },
+            { "label": "评测与可靠性", "value": "eval-reliability" },
+            { "label": "LLM 工程", "value": "llm-engineering" },
+            { "label": "应用开发", "value": "app-engineering" }
+          ]
         },
         {
           "name": "relatedProject",

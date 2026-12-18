@@ -1,5 +1,7 @@
 ---
-import { formatPostDate, isoDate, postTags, readingMinutes, tagHref, type Post } from '../lib/blog';
+import { getEntry } from 'astro:content';
+import { formatPostDate, isoDate, postTopic, readingMinutes, topicHref, type Post } from '../lib/blog';
+import { projectHref, shortTitle } from '../lib/projects';
 
 interface Props {
   post: Post;
@@ -7,7 +9,9 @@ interface Props {
 }
 
 const { post, showUpdated = false } = Astro.props;
-const { pubDate, updatedDate, draft } = post.data;
+const { pubDate, updatedDate, draft, relatedProject } = post.data;
+const topic = postTopic(post);
+const project = relatedProject ? await getEntry(relatedProject) : undefined;
 ---
 <div class="article-meta">
   {draft && <span class="status">草稿</span>}
@@ -16,5 +20,11 @@ const { pubDate, updatedDate, draft } = post.data;
     <span>更新于 <time datetime={isoDate(updatedDate)}>{formatPostDate(updatedDate)}</time></span>
   )}
   <span>约 {readingMinutes(post.body)} 分钟</span>
-  {Array.from(postTags(post).values(), (tag) => <a class="tag" href={tagHref(tag)}>{tag}</a>)}
+  <a class="tag" href={topicHref(topic)}>{topic.label}</a>
+  {project && <a class="meta-project" href={projectHref(project)}>项目 · {shortTitle(project.data.title)}</a>}
 </div>
+
+<style>
+  .meta-project { color: var(--muted); transition: color .2s ease; }
+  .meta-project:hover { color: var(--accent); }
+</style>

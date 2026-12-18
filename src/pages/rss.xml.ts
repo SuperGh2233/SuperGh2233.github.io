@@ -1,6 +1,6 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
-import { getPublishedPosts, postHref } from '../lib/blog';
+import { getPublishedPosts, postHref, postTopic } from '../lib/blog';
 import profile from '../profile.json';
 
 export async function GET(context: APIContext) {
@@ -16,7 +16,7 @@ export async function GET(context: APIContext) {
       description: post.data.description,
       pubDate: post.data.pubDate,
       link: postHref(post),
-      categories: post.data.tags,
+      categories: [postTopic(post).label],
     })),
   });
 }

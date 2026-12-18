@@ -269,7 +269,7 @@ a.tag:hover { background: var(--accent-soft); border-color: var(--accent-line); 
 .article-card:hover::after { opacity: 1; translate: 0 -50%; }
 .article-card :is(h2, h3) { margin-top: 8px; color: var(--ink); font-size: 23px; font-weight: 600; line-height: 1.5; transition: color .2s ease; }
 .article-card :is(h2, h3) a::after { content: ""; position: absolute; inset: 0; }
-.article-card :is(.tag, .status) { position: relative; z-index: 1; }
+.article-card :is(.tag, .status, .meta-project) { position: relative; z-index: 1; }
 .article-card:hover :is(h2, h3), .article-card:hover :is(h2, h3) a { color: var(--accent); }
 .article-card p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.8; }
 .article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; color: var(--muted); font-size: 13px; }
@@ -285,11 +285,6 @@ a.tag:hover { background: var(--accent-soft); border-color: var(--accent-line); 
 .feature-post .article-card p { font-size: 15px; }
 .feature-label { display: block; margin-bottom: 14px; }
 
-.tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
-.tag-cloud .tag { padding: 5px 12px; font-size: 12px; }
-.tag-cloud .tag span { color: var(--muted); }
-.tag-cloud .tag[aria-current="page"] { background: var(--button-bg); border-color: var(--button-bg); color: var(--on-accent); }
-.tag-cloud .tag[aria-current="page"] span { color: inherit; }
 .blog-main { min-width: 0; }
 .archive-year + .archive-year { margin-top: 56px; }
 .archive-year-title { display: flex; align-items: baseline; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line-strong); font-size: 40px; font-weight: 600; line-height: 1.2; }

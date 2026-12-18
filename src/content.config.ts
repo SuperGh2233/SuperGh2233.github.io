@@ -1,6 +1,7 @@
 import { defineCollection, reference, type SchemaContext } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import topics from './topics.json';
 
 const titled = z.object({ title: z.string(), detail: z.string() });
 const link = z.object({ label: z.string(), href: z.string() });
@@ -77,7 +78,8 @@ const blog = defineCollection({
     description: z.string(),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
-    tags: z.array(z.string()).default([]),
+    /** 主题，取值见 src/topics.json；每篇文章只归一个主题 */
+    topic: z.enum(topics.map((t) => t.id) as [string, ...string[]]),
     relatedProject: reference('projects').optional(),
     draft: z.boolean().default(true),
   }),

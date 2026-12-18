@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { parseDocument } from 'yaml';
+
+/** 文章主题只能从 src/topics.json 里选，避免分类重新变散。 */
+const topicIds = JSON.parse(readFileSync(new URL('../src/topics.json', import.meta.url), 'utf8')).map((topic) => topic.id);
 
 export function checkBlogMarkdown(source) {
   const errors = [];
@@ -10,6 +14,15 @@ export function checkBlogMarkdown(source) {
   const meta = parseDocument(frontmatter[0].replace(/^---[ \t]*\n/, '').replace(/\n---[ \t]*\n?$/, ''));
   if (meta.errors.length) {
     return meta.errors.map((error) => ({ line: (error.linePos?.[0]?.line ?? 1) + 1, message: error.message }));
+  }
+  const lines = frontmatter[0].split('\n');
+  const lineOf = (key) => { const i = lines.findIndex((value) => value.startsWith(key + ':')); return i < 0 ? 1 : i + 1; };
+  const topic = meta.get('topic');
+  if (!topicIds.includes(topic)) {
+    errors.push({ line: lineOf('topic'), message: `topic 只能选一个：${topicIds.join(' / ')}（见 src/topics.json）` });
+  }
+  if (meta.has('tags')) {
+    errors.push({ line: lineOf('tags'), message: '文章不再使用 tags，请改用 topic' });
   }
   const published = meta.get('draft') === false;
   if (published) {

@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import topicList from '../topics.json';
 
 export type Post = CollectionEntry<'blog'>;
 
@@ -36,38 +37,22 @@ export function readingMinutes(body = '') {
   return Math.max(1, Math.round(cjk / 400 + words / 200));
 }
 
-/** 移除书写差异，并将 URL 保留字符转成可区分的文件名片段。 */
-export function tagSlug(tag: string) {
-  const slug = tag.trim().normalize().toLowerCase().replace(/[\s/]+/g, '-');
-  if (slug === '.' || slug === '..') return slug.replaceAll('.', '~2e~');
-  return slug.replace(/[^\p{L}\p{M}\p{N}_.-]/gu, (character) =>
-    '~' + character.codePointAt(0)!.toString(16) + '~',
-  );
+export type Topic = (typeof topicList)[number];
+
+/** 全站唯一的文章分类，顺序即展示顺序。 */
+export const topics: readonly Topic[] = topicList;
+
+export function postTopic(post: Post): Topic {
+  return topics.find((topic) => topic.id === post.data.topic)!;
 }
 
-export function tagHref(tag: string) {
-  return '/blog/tags/' + encodeURIComponent(tagSlug(tag)) + '/';
+export function topicHref(topic: Topic) {
+  return `/blog/topics/${topic.id}/`;
 }
 
-export function postTags(post: Post) {
-  const tags = new Map<string, string>();
-  for (const rawTag of post.data.tags) {
-    const label = rawTag.trim();
-    const slug = tagSlug(label);
-    if (slug && !tags.has(slug)) tags.set(slug, label);
-  }
-  return tags;
-}
-
-/** 同一标签的不同写法共用一个页面，每篇文章只计一次。 */
-export function collectTags(posts: Post[]) {
-  const tags = new Map<string, [string, number]>();
-  for (const post of posts) {
-    for (const [slug, label] of postTags(post)) {
-      const entry = tags.get(slug);
-      if (entry) entry[1]++;
-      else tags.set(slug, [label, 1]);
-    }
-  }
-  return [...tags.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
+/** 按固定顺序列出有文章的主题和篇数。 */
+export function collectTopics(posts: Post[]) {
+  return topics
+    .map((topic) => [topic, posts.filter((post) => post.data.topic === topic.id).length] as const)
+    .filter(([, count]) => count > 0);
 }

@@ -1,0 +1,33 @@
+---
+import { topicHref, type Topic } from '../lib/blog';
+
+interface Props {
+  topics: (readonly [Topic, number])[];
+  total: number;
+  current?: string;
+}
+
+const { topics, total, current } = Astro.props;
+---
+<nav class="topic-nav" aria-label="文章主题">
+  <a href="/blog/" aria-current={current === undefined ? 'page' : undefined}>
+    <span>全部文章</span><span class="count" aria-label={`${total} 篇`}>{total}</span>
+  </a>
+  {topics.map(([topic, count]) => (
+    <a href={topicHref(topic)} aria-current={topic.id === current ? 'page' : undefined}>
+      <span>{topic.label}</span><span class="count" aria-label={`${count} 篇`}>{count}</span>
+    </a>
+  ))}
+</nav>
+
+<style>
+  .topic-nav { display: grid; gap: 2px; }
+  .topic-nav a {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 9px 12px; border-radius: 6px; color: var(--body); font-size: 14px;
+    transition: background .2s ease, color .2s ease;
+  }
+  .topic-nav a:hover { background: var(--surface-soft); color: var(--ink); }
+  .topic-nav a[aria-current="page"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
+  .count { color: var(--muted); font: 500 12px var(--mono); font-variant-numeric: tabular-nums; }
+</style>
