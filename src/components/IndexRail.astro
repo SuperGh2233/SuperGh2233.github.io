@@ -1,0 +1,37 @@
+---
+interface Props { title: string; track?: boolean }
+const { title, track = false } = Astro.props;
+---
+<index-rail data-track={track || undefined}>
+  <details open>
+    <summary>{title}</summary>
+    <slot />
+  </details>
+</index-rail>
+
+<style>
+  index-rail { display: block; min-width: 0; }
+  summary { font-weight: 650; font-size: 15px; cursor: pointer; }
+  details[open] > summary { margin-block-end: 14px; }
+  @media (min-width: 901px) {
+    index-rail { position: sticky; top: calc(var(--header-height) + 24px); max-height: calc(100dvh - var(--header-height) - 44px); overflow-y: auto; padding: 4px; }
+  }
+  @media (max-width: 900px) {
+    details { padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); }
+  }
+</style>
+<script>
+  class IndexRail extends HTMLElement {
+    connectedCallback() {
+      const details = this.querySelector('details')!;
+      const wide = matchMedia('(min-width: 901px)');
+      const size = () => { details.open = wide.matches; };
+      size();
+      wide.addEventListener('change', size);
+      details.addEventListener('click', (event) => {
+        if (!wide.matches && event.target instanceof Element && event.target.closest('a')) details.open = false;
+      });
+    }
+  }
+  customElements.define('index-rail', IndexRail);
+</script>

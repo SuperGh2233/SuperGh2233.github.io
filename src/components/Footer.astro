@@ -1,15 +1,18 @@
 ---
 import profile from '../profile.json';
-
+import Icon from './Icon.astro';
 const year = new Date().getFullYear();
 ---
 <footer class="site-footer">
   <div class="container">
-    <p class="footer-statement">{profile.jobFocus}</p>
-    <a class="footer-cta" href={profile.githubUrl} target="_blank" rel="noreferrer">在 GitHub 上找到我 <span aria-hidden="true">↗</span></a>
+    <div class="footer-top">
+      <p class="footer-statement">{profile.jobFocus}</p>
+      <a class="button" href="/about/#contact"><Icon name="chat" /> 联系我</a>
+    </div>
     <div class="footer-inner">
       <span>© {year} {profile.name} · 技术博客与项目</span>
       <div class="footer-links">
+        <a href={"mailto:" + profile.email}>{profile.email}</a>
         <a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub ↗</a>
         <a href="/rss.xml">RSS</a>
         <a href="/about/">关于我</a>

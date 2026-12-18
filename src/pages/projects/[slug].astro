@@ -2,9 +2,8 @@
 import type { InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import CaseOverview from '../../components/CaseOverview.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
 import ProjectShowcase from '../../components/ProjectShowcase.astro';
-import ProjectContents from '../../components/ProjectContents.astro';
 import { getProjects, hasProjectShowcase } from '../../lib/projects';
 
 export async function getStaticPaths() {
@@ -17,48 +16,15 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { project } = Astro.props;
 const { Content, headings } = await render(project);
 const sections = headings.filter(({ depth }) => depth === 2);
-const { title, heading, description, summary, seoDescription, repo, site, meta, visual } = project.data;
-const pageHeading = heading ?? title;
-const showcase = hasProjectShowcase(project);
+const { title, heading, description, seoDescription, visual } = project.data;
 ---
 <BaseLayout
-  title={pageHeading + (showcase ? ' 项目介绍' : ' 项目案例')}
+  title={(heading ?? title) + (hasProjectShowcase(project) ? ' 项目介绍' : ' 项目案例')}
   description={seoDescription ?? description}
   image={visual?.type === 'image' ? visual.src.src : undefined}
+  imageAlt={visual?.type === 'image' ? visual.alt : undefined}
 >
-  {showcase ? (
-    <ProjectShowcase project={project} headings={sections}>
-      <Content />
-    </ProjectShowcase>
-  ) : (
-    <>
-      <section class="page-hero">
-        <div class="container">
-          <h1>{pageHeading}</h1>
-          <p>{summary ?? description}</p>
-          <div class="hero-actions">
-            {repo && <a class="button button-primary" href={repo} target="_blank" rel="noreferrer">查看 GitHub 仓库 <span aria-hidden="true">↗</span></a>}
-            {site && <a class="button" href={site} target="_blank" rel="noreferrer">访问线上站点 <span aria-hidden="true">↗</span></a>}
-            <a class:list={['button', !repo && !site && 'button-primary']} href="/projects/">返回项目作品</a>
-          </div>
-          {meta.length > 0 && (
-            <div class="hero-meta">
-              {meta.map(({ label, value }) => <span><strong>{label}</strong> {value}</span>)}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <CaseOverview project={project} />
-      <section class="section">
-        <div class="container">
-          <ProjectContents headings={sections}>
-            <div class="prose case-body">
-              <Content />
-            </div>
-          </ProjectContents>
-        </div>
-      </section>
-    </>
-  )}
+  <ProjectShowcase project={project} headings={sections}>
+    <Content components={{ pre: CodeBlock }} />
+  </ProjectShowcase>
 </BaseLayout>

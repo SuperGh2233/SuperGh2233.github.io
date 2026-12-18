@@ -5,8 +5,8 @@ summary: 让 Agent 参与 Linux 资源策略决策，但不越过内核调度器
 seoDescription: 面向 Linux 混合负载的自适应资源管控 Agent，结合进程与压力感知、受约束策略提案、cgroup v2、sched_ext、eBPF、Canary 验证和回滚。
 status: 系统工程项目
 showcase: https://supergh2233.github.io/SchedX-Agent/
-order: 6
-featured: true
+order: 5
+featured: false
 tags:
   - Python
   - Linux
@@ -46,6 +46,14 @@ links:
 ---
 import Mermaid from '../../components/Mermaid.astro';
 import TagList from '../../components/TagList.astro';
+
+import CaseReplay from '../../components/CaseReplay.astro';
+
+<CaseReplay title="一次 nginx 调度实验，怎样判断是否保留策略？" note="决赛演示记录回放 · 仅对应封面所示 openEuler 单轮实验。没有在浏览器里执行系统命令。" steps={[
+  {trace:['原配置', '测量负载', '记录基线'], label:'对照',result:'先记录原配置下的表现',detail:'同一台机器上同时运行 nginx 和后台负载。记录成功请求速率、P99 延迟、后台进程进度和原始配置。'},
+  {trace:['试行策略', '对照指标', '后台进度下降'], label:'试行',result:'成功请求速率提高 93.05%，P99 延迟下降 81.74%',detail:'这是一次小范围试行的前后差值。同期后台进度只保留了 38.12%，因此必须同时检查后台任务的代价。'},
+  {trace:['恢复配置', '核对进程', '10 / 10 通过'], label:'恢复',result:'10 个进程的恢复核对全部通过',detail:'演示结束后主动恢复配置，逐个核对进程状态。这次结果不能推断其他内核、主机和工作负载的收益。'}
+]} />
 
 ## 项目背景
 

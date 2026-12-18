@@ -12,10 +12,13 @@ interface Props {
   description?: string;
   /** 站内路径或绝对地址，缺省使用站点默认分享图 */
   image?: string;
+  imageAlt?: string;
   article?: ArticleMeta;
 }
 
-const { title, description = profile.summary, image = '/og-default.png', article } = Astro.props;
+const { title, description = profile.summary, image = '/og-default.png', imageAlt, article } = Astro.props;
+const defaultImage = image === '/og-default.png';
+const alt = imageAlt ?? (defaultImage ? profile.name + '的作品集，展示 Hao CLI 写入权限测试回放' : title);
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname, site).toString();
 const imageUrl = new URL(image, site).toString();
@@ -56,6 +59,13 @@ const jsonLd = article
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={imageUrl} />
+<meta property="og:image:alt" content={alt} />
+{defaultImage && (
+  <>
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+  </>
+)}
 {article && (
   <>
     <meta property="article:published_time" content={article.publishedTime.toISOString()} />
@@ -67,4 +77,5 @@ const jsonLd = article
 <meta name="twitter:title" content={pageTitle} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={imageUrl} />
+<meta name="twitter:image:alt" content={alt} />
 <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />

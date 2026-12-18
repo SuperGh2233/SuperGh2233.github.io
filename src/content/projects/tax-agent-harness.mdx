@@ -1,12 +1,13 @@
 ---
 title: Tax Agent Harness
 description: 主要负责财税 Agent 核心功能开发，包括工具调用、任务上下文管理和发票受控写入。
-summary: 让 Agent 不只会调用工具，还能在明确授权、业务规则和可验证结果的约束下完成任务。
+heading: 财税 Agent 写入超时后怎么办？
+summary: 修改发票时，数据库可能已经保存，界面却没收到结果。我负责让系统根据操作编号查清这笔修改，避免再次写入。
 seoDescription: 面向财税业务的可靠、可审计 Agent 执行框架：任务记忆、工具调用、权限校验、一次性授权、幂等写入与数据库回读。
 status: 比赛演示项目
 showcase: https://supergh2233.github.io/tax-agent-harness/
 order: 4
-featured: true
+featured: false
 tags:
   - Java 21
   - Spring Boot
@@ -59,6 +60,18 @@ import Mermaid from '../../components/Mermaid.astro';
 import FeatureGrid from '../../components/FeatureGrid.astro';
 import TagList from '../../components/TagList.astro';
 
+## 一笔保存，三种结果
+
+以合成发票 F002 为例。用户确认修改用途后，服务端要区分下面三种情况。
+
+| 现场发生了什么 | 程序下一步做什么 |
+| --- | --- |
+| 用户还没确认修改值 | 只展示拟改内容，等待确认 |
+| 已写入且数据库回读一致 | 记录核验结果，向用户报告成功 |
+| 写入后连接中断 | 保留操作编号，只读查询台账，结果不明时不重试 |
+
+怎样确认系统没有偷偷再写一次？在故障测试里，第一次保存后给数据库加上禁止更新的触发器，重启服务并重放同一操作。测试得到已核验的结果，台账仍只有一条，触发器没有触发。[查看测试过程与原始代码链接](/blog/agent-write-timeout/)
+
 ## 项目背景
 
 在财税任务中，Agent 可能需要查询发票、理解规则、补充缺失信息，并在用户确认后修改业务数据。仅让模型生成一段“已完成”的自然语言并不足够：权限是否正确、写入是否重复、数据库是否真的保存成功，都必须由系统验证。
@@ -95,7 +108,7 @@ import TagList from '../../components/TagList.astro';
   DB --> VERIFY[事务内回读核验]
 `} />
 
-<h2 id="verified-write">一次受控写入如何完成</h2>
+## <span id="verified-write"></span>一次受控写入如何完成
 
 1. 用户创建任务，描述需要处理的财税事项。
 2. Agent 查询当前企业范围内的发票、流水和规则；信息不足时先向用户追问。

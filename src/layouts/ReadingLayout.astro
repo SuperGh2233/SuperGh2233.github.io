@@ -53,7 +53,7 @@ const outline = [{ slug: 'reading-overview', text: '概览', depth: 2 }, ...head
       </div>
     </article>
     {headings.length > 0 && (
-      <aside class="reading-outline" aria-label="当前页面目录">
+      <aside class="reading-outline" data-track aria-label="当前页面目录">
         <div class="reading-sticky">
           <p class="rail-title">本页目录</p>
           <ArticleOutline headings={outline} />
@@ -66,20 +66,21 @@ const outline = [{ slug: 'reading-overview', text: '概览', depth: 2 }, ...head
 <style>
   .reading-layout {
     --reading-gutter: clamp(22px, 4vw, 62px);
-    --reading-header-offset: 150px;
+    --reading-header-offset: calc(var(--header-height) + 26px);
     max-width: 1500px;
-    margin-top: 20px;
+    margin-top: 0;
     min-height: 65vh;
     margin-inline: auto;
   }
-  .reading-article { min-width: 0; background: var(--surface); border-inline: 1px solid var(--line); }
+  .reading-article { min-width: 0; background: var(--page); border-inline: 1px solid var(--line); }
   .reading-header, .reading-body, .reading-controls {
     width: min(100% - var(--reading-gutter) * 2, 740px);
     margin-inline: auto;
   }
-  .reading-header { padding-block: 56px 28px; border-bottom: 1px solid var(--line); scroll-margin-top: var(--reading-header-offset); }
+  .reading-header { padding-block: clamp(32px, 4vw, 56px) 26px; border-bottom: 1px solid var(--line); scroll-margin-top: var(--reading-header-offset); }
   .reading-header h1 {
-    font-size: clamp(32px, 4.2vw, 50px);
+    font-size: clamp(29px, 3.2vw, 44px);
+    letter-spacing: -.035em;
     font-weight: 700;
     line-height: 1.35;
     text-wrap: balance;
@@ -88,23 +89,22 @@ const outline = [{ slug: 'reading-overview', text: '概览', depth: 2 }, ...head
   .reading-header :global(.article-meta) { margin-top: 12px; }
   .reading-body { padding-block: 36px 72px; }
   .prose { max-width: none; font-size: clamp(16px, 1.4vw, 17px); color: var(--ink-soft); }
-  .prose > :global(h2) { margin-top: 1.65em; font-size: clamp(25px, 3vw, 32px); line-height: 1.3; }
-  .prose > :global(h3) { margin-top: 1.5em; font-size: clamp(20px, 2.3vw, 23px); line-height: 1.4; }
+  .prose > :global(h2) { margin-top: 1.65em; font-size: clamp(23px, 2.3vw, 29px); line-height: 1.3; }
+  .prose > :global(h3) { margin-top: 1.5em; font-size: clamp(19px, 1.8vw, 22px); line-height: 1.4; }
   .prose > :global(:is(h2, h3):first-child) { margin-top: 0; }
   .prose :global(:is(p, li)) { line-height: 1.85; }
   .prose :global(:is(h2, h3, h4)[id]) { scroll-margin-top: var(--reading-header-offset); }
-  .prose :global(table) { overflow-wrap: anywhere; }
+  .prose { overflow-wrap: anywhere; }
   .reading-sidebar, .reading-outline { display: none; }
-  .reading-controls { padding-top: 10px; display: grid; gap: 6px; }
+  .reading-controls { padding-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .reading-controls details[open] { flex-basis: 100%; }
   .reading-controls details { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
   .reading-controls details > summary { cursor: pointer; color: var(--ink-soft); font-weight: 650; }
   .reading-controls details[open] > :global(nav) { padding-block: 8px 4px; }
   .rail-title { margin-bottom: 12px; color: var(--ink); font-size: 15px; font-weight: 700; }
-  .reading-sticky { position: sticky; top: 84px; max-height: calc(100dvh - 84px); overflow-y: auto; padding: 24px 20px 32px; }
+  .reading-sticky { position: sticky; top: var(--header-height); max-height: calc(100dvh - var(--header-height)); overflow-y: auto; padding: 42px 20px 32px; }
   .reading-outline .reading-sticky { font-size: 14px; }
-  @media (min-width: 761px) {
-    .reading-layout { --reading-header-offset: 100px; }
-  }
+  @media (max-width: 959px) { .reading-article { border: 0; } }
   @media (min-width: 960px) {
     .reading-layout:has(.reading-outline) {
       display: grid;
@@ -123,43 +123,12 @@ const outline = [{ slug: 'reading-overview', text: '概览', depth: 2 }, ...head
     }
     .reading-sidebar { display: block; }
     .reading-controls { display: none; }
-    :global(.reading-page .header-inner) { width: min(1500px - 48px, 100% - 48px); }
+    :global(.reading-page .header-inner) { width: min(1452px, 100% - 48px); }
   }
 </style>
 
 <script>
   const layout = document.querySelector('[data-reading-layout]');
-  const sidebar = layout?.querySelector('.reading-outline');
-  const links = Array.from(sidebar?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]') ?? []);
-  const sections = links.flatMap((link) => {
-    const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
-    return heading ? [{ link, heading }] : [];
-  });
-
-  if (sections.length) {
-    const header = document.querySelector('.site-header');
-    let active: HTMLAnchorElement | undefined;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const offset = (header?.getBoundingClientRect().bottom ?? 0) + 32;
-      const atBottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-      const target = atBottom ? sections.find(({ link }) => link.hash === location.hash) : undefined;
-      const current = target ?? sections.findLast(({ heading }) => heading.getBoundingClientRect().top <= offset) ?? sections[0];
-      if (current.link === active) return;
-      active?.removeAttribute('aria-current');
-      active = current.link;
-      active.setAttribute('aria-current', 'location');
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    addEventListener('scroll', schedule, { passive: true });
-    addEventListener('resize', schedule);
-    addEventListener('hashchange', schedule);
-    update();
-  }
-
   layout?.querySelector('.reading-outline-toggle')?.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('a[href^="#"]')) {
       (event.currentTarget as HTMLDetailsElement).open = false;

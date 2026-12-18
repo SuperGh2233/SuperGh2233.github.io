@@ -1,11 +1,24 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { parseDocument } from 'yaml';
 
 export function checkBlogMarkdown(source) {
   const errors = [];
   const content = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
   const frontmatter = content.match(/^---[ \t]*\n[\s\S]*?\n---[ \t]*(?:\n|$)/);
   if (!frontmatter) return [{ line: 1, message: 'missing YAML frontmatter' }];
+  const meta = parseDocument(frontmatter[0].replace(/^---[ \t]*\n/, '').replace(/\n---[ \t]*\n?$/, ''));
+  if (meta.errors.length) {
+    return meta.errors.map((error) => ({ line: (error.linePos?.[0]?.line ?? 1) + 1, message: error.message }));
+  }
+  const published = meta.get('draft') === false;
+  if (published) {
+    const summary = String(meta.get('description') ?? '').trim();
+    if (!summary || /(?:(?<!参|给|授|赠)与|以及|并且|或者|、|，|：)[。！？]?$/.test(summary)) {
+      const line = frontmatter[0].split('\n').findIndex((value) => value.startsWith('description:'));
+      errors.push({ line: line < 0 ? 1 : line + 1, message: '发布前请补全文章摘要' });
+    }
+  }
   const start = frontmatter[0].split('\n').length;
   let fence;
   let heading = 1;
@@ -18,6 +31,10 @@ export function checkBlogMarkdown(source) {
       continue;
     }
     if (fence) continue;
+    if (published && (comment || /\{\/\*|<!--/.test(line)) &&
+        /再考虑发布|审核时请核对|人工审核[：:]|发布前重新确定日期|待人工审核|人工核对原始材料/.test(line)) {
+      errors.push({ line: at, message: '文章仍含待审核备注，请核对来源和结论，未完成时保留草稿状态' });
+    }
     if (comment) {
       if (line.includes('*/}') || line.includes('-->')) comment = false;
       continue;

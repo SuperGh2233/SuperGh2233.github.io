@@ -12,14 +12,26 @@ export function projectHref(project: Project) {
   return `/projects/${project.id}/`;
 }
 
-export function projectPresentationHref(project: Project) {
-  return project.data.showcase ?? projectHref(project);
-}
-
 export function hasProjectShowcase(project: Project) {
   return project.id !== 'enterprise-rag';
 }
 
 export function projectDetailLabel(project: Project) {
+  if (project.data.spotlight || project.id === 'tax-agent-harness') return '工程复盘';
   return hasProjectShowcase(project) ? '项目介绍' : '查看案例';
+}
+
+/** Match each action to the kind of evidence visitors will see. */
+export function projectDemo(project: Project) {
+  const visual = project.data.visual;
+  if (visual?.type === 'demo') return { label: '播放功能演示', href: visual.src };
+  const labels: Record<string, string> = {
+    'hao-cli': '测试回放',
+    'enterprise-rag': '模拟检索',
+    'paper-ingest': '模拟入库',
+    offerpilot: '训练回放',
+    'schedx-agent': '实验回放',
+  };
+  const label = labels[project.id];
+  if (label) return { label, href: projectHref(project) + '#demo' };
 }

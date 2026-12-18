@@ -1,0 +1,80 @@
+---
+title: "Agent 返回 COMPLETED，文件写进去了吗？"
+description: "用 Hao CLI 的只读写入和模拟订单查询，拆开运行结束、工具结果与业务验收三个判断。附可直接运行的测试，以及如何处理失败后又成功的调用。"
+pubDate: 2026-12-14
+tags: ["Agent Runtime", "工具调用", "工程实践"]
+relatedProject: hao-cli
+draft: true
+---
+import ArticleAside from '../../components/ArticleAside.astro';
+
+在 Hao CLI 的 Java 示例里，有两行紧挨着的断言。第一行要求任务返回完成，第二行要求文件根本不存在。
+
+```java
+assertEquals(HaoRuntime.Status.COMPLETED, runtime.run("写个文件").status());
+assertFalse(Files.exists(workspace.resolve("x.txt")));
+```
+
+两行都能通过。如果把第一行单独拿出来接进工作流，下一步可能会去读取一个从来没生成过的文件。
+
+## 先看这轮对话怎么结束的
+
+[这个测试](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/sdk/example/HaoRuntimeExampleTest.java#L94)使用预设的模型回复和一个空的临时目录。模型第一步要求把 `hi` 写进 `x.txt`，第二步回答“写不了”。
+
+默认只读模式下，运行时没有把 `write_file` 放进发给模型的工具列表。我特意让测试模型仍然发出这个调用，验证真正执行时还会不会检查权限。
+
+结果是工具层拒绝写入，留下了一条 `DENIED` 事件。模型收到结果后给出了最终答复，执行循环正常结束。对话有了结尾，目录里依然是空的。
+
+| 我想知道什么 | 去哪里查 | 这个例子的答案 |
+| --- | --- | --- |
+| 为什么停止运行 | `RunResult.status()` | `COMPLETED`，模型已经给出答复 |
+| 那次写入有没有被允许 | `ToolCallFinished.status()` | `DENIED`，权限检查拒绝了调用 |
+| 用户需要的文件能不能用 | 重新读取目标路径 | 文件不存在，不能交给下一步 |
+
+## 再跑一次允许写入的对照
+
+同一个测试随后创建了允许编辑的实例。模型仍然要求写入相同路径和内容，最后回答“写好了”。这次我多检查了一件事。
+
+```java
+assertEquals("写好了", editing.run("写个文件").answer());
+assertEquals("hi", Files.readString(workspace.resolve("x.txt")));
+```
+
+最后一行读回了文件内容。即使工具在错误的目录创建了同名文件，或者写出了一个空文件，这条断言也过不了。
+
+<ArticleAside kind="tip" title="已有文件时还要多验一步">
+  测试从空目录开始。如果生产目录里可能有同名旧文件，建议让每次任务写入独立的输出目录，或核对本次任务对应的版本和内容。只检查文件是否存在，可能把上一次的产物算进来。
+</ArticleAside>
+
+## 那只要有一次工具失败，就判整轮失败吗？
+
+另一个[模拟订单查询](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/sdk/example/HaoRuntimeExampleTest.java#L64)正好能检验这个判断。预设模型先查 41 号订单，得到“查无此单”，再查 42 号订单，得到“已发货”，最后返回答复。
+
+一次任务共发出 3 次模型请求，工具执行了 2 次。测试保留了两次查询的顺序和状态。
+
+```java
+assertEquals(3, result.modelRequests());
+assertEquals(List.of("41", "42"), tool.queried);
+assertEquals(List.of(ToolStatus.FAILED, ToolStatus.SUCCESS), statuses,
+        "工具自己报告的状态原样进事件");
+```
+
+这个例子能证明执行循环可以接收失败结果并继续调用工具。它还暴露了另一个问题。假如用户明确要查 41 号订单，42 号的状态再准确也回答不了原问题。
+
+相邻编号只是测试里设置的查询路径。实际业务里要把请求的订单号和授权范围一起核对，找不到就提示用户确认，不能拿另一笔订单补答案。
+
+## 在本地验证
+
+准备 JDK 21 和 Maven，在 Hao CLI 仓库根目录运行。macOS、Linux 和 Windows PowerShell 命令相同。首次运行需要下载依赖，模型响应由测试提供。
+
+```bash
+mvn test "-DskipTests=false" "-Dtest=HaoRuntimeExampleTest"
+```
+
+在 `3b57ab9` 上，该测试类共 5 项通过。想单独跟踪写文件的例子，可以把第二个参数换成 `"-Dtest=HaoRuntimeExampleTest#defaultPermissionsAreReadOnly"`。如果用例数是零，先核对测试类名和跳过测试的开关。
+
+## 给下一步一个明确的启动条件
+
+如果下游要上传文件，我会等到指定目录下的内容校验通过再启动上传。如果下游要展示订单状态，我会核对返回的订单与用户请求是否一致。执行状态用来决定怎么收尾，工具事件用来定位哪一步出了问题，业务验收用来决定能否继续。
+
+Hao CLI 对这三种结果的划分写在[结果语义设计记录](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/docs/adr/ADR-0002-result-semantics.md)里。接入一个新工具时，我会先写下它成功后应该能读到什么，再写调用代码。

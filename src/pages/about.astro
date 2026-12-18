@@ -1,22 +1,172 @@
 ---
-import ReadingLayout from '../layouts/ReadingLayout.astro';
+import { getEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
 import profile from '../profile.json';
+import { projectHref } from '../lib/projects';
 
-const headings = [
-  { slug: 'experience', text: '工程经历', depth: 2 },
-  { slug: 'job-focus', text: '求职方向', depth: 2 },
-  { slug: 'contact', text: '联系与代码', depth: 2 },
+// 简历与项目卡片共用介绍和验证结果，避免手动维护两套数字。
+// 两个实习项目写在“实习经历”里，这里只列个人与比赛项目。
+const cases = await Promise.all([
+  { id: 'hao-cli', role: '个人 · 2026.04 至今' },
+  { id: 'tax-agent-harness' },
+  { id: 'schedx-agent' },
+].map(async ({ id, role }: { id: string; role?: string }) => {
+  const project = await getEntry('projects', id);
+  if (!project) throw new Error('简历引用的项目不存在 ' + id);
+  return { ...project.data, href: projectHref(project), role: role ?? project.data.status };
+}));
+
+// 实习经历要点：数字均出自对应项目案例页，改动时两处一起核对。
+const internship = [
+  {
+    project: '投标材料智能检索与辅助生成系统', href: '/projects/enterprise-rag/',
+    points: [
+      '负责需求调研、技术方案设计和核心开发，主导 NAS 历史资料全量扫描与异步入库，文件级与片段级索引互相关联，结果可回到原文页码。',
+      '在 Elasticsearch 中实现 BM25 + 向量混合召回、RRF 融合和 Rerank 精排。312 条标注用例中混合召回 Recall@10 为 83.6%，精排后 Top-1 命中率从 54.8% 提升到 76.9%，MRR 从 0.61 提升到 0.78。',
+      '把招标要求拆成模块分别检索历史方案，交给大模型逐段改写成草稿，保留原文出处供业务人员核对；溯源抽检准确率 96% 以上。',
+    ],
+  },
+  {
+    project: '企业文献智能入库系统', href: '/projects/paper-ingest/',
+    points: [
+      '将 Dify 基础入库和人工字段标注流程重构为 LangChain + FastAPI 服务，PDF 与网页论文共用抽取、校验和入库逻辑。',
+      '从实验方法和致谢中提取服务证据并匹配产品线，归属不清时转人工。用 5,000 篇人工核验论文定位误判，迭代提示词与校验规则后，人工复核率降至约 10%。',
+      '处理生产环境更换模型后的结构化输出兼容问题，完成 5,525 条历史文献链接迁移。',
+    ],
+  },
+];
+
+// 技能按岗位关注点分组，每一项都能在项目案例或文章里找到对应实践。
+const skills: [string, string][] = [
+  ['大模型应用', 'RAG（BM25 + 向量混合召回、RRF 融合、Rerank 精排、父子块切片、原文溯源）、结构化输出校验、上下文压缩、提示词迭代'],
+  ['Agent 工程', 'ReAct、Plan-and-Execute（DAG 调度与重规划）、多 Agent 分工、MCP、工具注册与权限控制、SSE 流式交互'],
+  ['评测与验证', '固定标注用例（Recall@K、Top-1、MRR）、Terminal-Bench 任务对照、消融实验、JUnit 5 / pytest 回归测试'],
+  ['后端与数据', 'Python（FastAPI、LangChain、Pydantic）、Java（Spring Boot）、Elasticsearch、PostgreSQL、MySQL、Redis、Kafka、MinIO'],
+  ['其他', 'TypeScript / React、Linux（cgroup v2、sched_ext）、大学英语六级'],
 ];
 ---
-<ReadingLayout title="关于我" description={profile.summary} intro={`${profile.name} · ${profile.education}`} headings={headings}>
-  <h2 id="experience">工程经历</h2>
-  <p>{profile.experience}</p>
-  <p>{profile.currentWork}</p>
-  <p><a href="/projects/hao-cli/">Hao CLI 案例</a> · <a href="/projects/tax-agent-harness/">财税 Agent Harness 案例</a></p>
-
-  <h2 id="job-focus">求职方向</h2>
-  <p>{profile.jobFocus}</p>
-
-  <h2 id="contact">联系与代码</h2>
-  <p>欢迎通过 <a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub 主页</a> 查看公开项目和近期开发记录。</p>
-</ReadingLayout>
+<BaseLayout title="郭昊的简历" description={profile.summary}>
+  <article class="container resume">
+    <header>
+      <p class="eyebrow">{profile.education}</p>
+      <h1>{profile.name} <span>{profile.headline}</span></h1>
+      <p>{profile.jobFocus}</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="/guo-hao-resume.pdf" download>下载简历 PDF <span aria-hidden="true">↓</span></a>
+        <a class="button" href="/projects/">全部项目 →</a>
+        <a class="button" href={profile.githubUrl}>GitHub ↗</a>
+        <a class="button" href={'mailto:' + profile.email}>发邮件</a>
+      </div>
+    </header>
+    <section id="experience">
+      <h2>实习经历</h2>
+      <div>
+        <p>{profile.experience}</p>
+        {internship.map(({ project, href, points }) => (
+          <div class="case">
+            <h3><a href={href}>{project} ↗</a></h3>
+            <ul class="points">{points.map((point) => <li>{point}</li>)}</ul>
+          </div>
+        ))}
+        <p class="current-work">{profile.currentWork}</p>
+      </div>
+    </section>
+    <section>
+      <h2>项目经历</h2>
+      <div>
+        {cases.map(({ title, href, role, description, proof }) => (
+          <div class="case">
+            <h3><a href={href}>{title} ↗</a> <small>{role}</small></h3>
+            <p>{description}{proof}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+    <section>
+      <h2>教育经历</h2>
+      <div>
+        <p><span class="period">2024.09 – 2027.06</span> 河南大学 · 计算机技术硕士在读</p>
+        <p><span class="period">2020.09 – 2024.06</span> 贵州理工学院 · 网络工程本科</p>
+      </div>
+    </section>
+    <section id="skills">
+      <h2>技能</h2>
+      <dl class="skills">
+        {skills.map(([group, items]) => (<><dt>{group}</dt><dd>{items}</dd></>))}
+      </dl>
+    </section>
+    <section id="awards">
+      <h2>竞赛与科研</h2>
+      <div>
+        <p><time datetime="2026-10">2026.10</time> 第三届研究生操作系统创新大赛 · 国家三等奖</p>
+        <p><time datetime="2025-12">2025.12</time> “华为杯”第二十二届中国研究生数学建模竞赛 · 国家三等奖</p>
+        <p>两次获硕士一等学业奖学金。研究多模态数据融合与机器学习预测，关注跨区域评估和消融实验。</p>
+      </div>
+    </section>
+    <section id="job-focus">
+      <h2 id="contact">联系我</h2>
+      <div>
+        <p>招聘沟通欢迎发邮件至 <a href={'mailto:' + profile.email}>{profile.email}</a>，也可以直接回复投递渠道的消息。技术交流欢迎在对应项目的 GitHub Issues 留言。</p>
+        <p><a href={profile.githubUrl}>github.com/SuperGh2233</a>　<a href={Astro.site}>supergh2233.github.io</a></p>
+      </div>
+    </section>
+  </article>
+</BaseLayout>
+<style>
+  .resume { max-width: 960px; padding-block: clamp(44px, 6vw, 80px); }
+  header { margin-bottom: 38px; }
+  h1 { margin-block: 18px 12px; font-size: clamp(48px, 6vw, 78px); font-weight: 700; line-height: 1.22; }
+  h1 span { display: inline-block; color: var(--accent); font-size: .48em; }
+  .hero-actions { margin-top: 24px; }
+  section { scroll-margin-top: 132px; border-top: 1px solid var(--line-strong); padding-block: 30px; display: grid; grid-template-columns: 23% minmax(0,1fr); gap: 12px; }
+  h2 { font-size: 24px; font-weight: 700; }
+  h3 { font-size: 21px; font-weight: 700; margin-bottom: 6px; }
+  small, time, .period { color: var(--muted); font: 14px var(--sans); margin-right: 6px; }
+  small { display: inline-block; }
+  p { line-height: 1.85; color: var(--body); }
+  p + p { margin-top: 9px; }
+  section a { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent-line); }
+  section a:hover { text-decoration-color: currentColor; }
+  .case + .case { margin-top: 22px; }
+  #experience .case { margin-top: 18px; }
+  #experience .current-work { margin-top: 18px; }
+  #experience h3 { font-size: 18px; }
+  .points { padding-inline-start: 1.2em; list-style: disc; color: var(--body); }
+  .points li { line-height: 1.85; }
+  .points li + li { margin-top: 6px; }
+  .points li::marker { color: var(--accent); }
+  .skills { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 10px 16px; }
+  .skills dt { color: var(--ink); font-weight: 650; }
+  .skills dd { color: var(--body); line-height: 1.8; }
+  @media (max-width: 760px) {
+    section { grid-template-columns: 1fr; padding-block: 22px; }
+    h1 span, small { display: block; margin-top: 8px; }
+  }
+  @media (max-width: 520px) {
+    .hero-actions { gap: 8px; }
+    .hero-actions .button { padding-inline: 12px; font-size: 13px; gap: 4px; }
+    h1 span { font-size: clamp(19px, 5.8vw, 24px); }
+  }
+  @page { size: A4; margin: 15mm 16mm; }
+  @media print {
+    :global(html[data-theme]) { color-scheme: light; }
+    :global(.site-header), :global(.site-footer), :global(body::before), :global(.skip-link), .hero-actions { display: none; }
+    :global(html[data-theme] body) { background: white; }
+    .current-work { display: none; }
+    section a { text-decoration: none; }
+    .resume { width: 100%; padding: 0; font-size: 10.75pt; background: white; }
+    header { margin-bottom: 20px; }
+    h1 { font-size: 34pt; margin-block: 8px; }
+    h1 span, small { display: inline; }
+    time, small, .period { font-size: 9.5pt; }
+    .eyebrow { color: var(--muted); }
+    .eyebrow::before { display: none; }
+    h2 { font-size: 14pt; }
+    h3 { font-size: 13pt; }
+    section { grid-template-columns: 18% 1fr; padding-block: 15px; break-inside: avoid; }
+    p { line-height: 1.62; }
+    #job-focus p { text-wrap: pretty; }
+    .case + .case { margin-top: 11px; }
+    p + p { margin-top: 5px; }
+  }
+</style>

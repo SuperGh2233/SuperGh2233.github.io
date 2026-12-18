@@ -1,59 +1,129 @@
 ---
-interface Props {
-  label?: string;
-  chart: string;
-}
+import { Buffer } from 'node:buffer';
+import { renderMermaidSVG, parseMermaid } from 'beautiful-mermaid';
+import Icon from './Icon.astro';
+
+interface Props { label?: string; chart: string }
 const { label = '流程图', chart } = Astro.props;
+
+// Render once in Astro. An image isolates SVG styles and marker IDs from the article.
+const svg = renderMermaidSVG(chart, {
+  font: 'PingFang SC', padding: 14, layerSpacing: 32, transparent: true,
+  bg: 'light-dark(#fff, #0b0f13)', fg: 'light-dark(#0a1215, #edf3f5)',
+  surface: 'light-dark(#e5f3f4, #0c1f23)', border: 'light-dark(#9fcfd4, #2a5a60)',
+  line: 'light-dark(#4f6b72, #8fb3ba)', accent: 'light-dark(#0a7480, #7fdbe4)',
+}).replace(/^\s*@import url\(.+?\);/gm, '').replace('<style>', '<style>svg{color-scheme:light dark}');
+const [, width, height] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) ?? [];
+const source = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+const graph = /^\s*(flowchart|graph)\b/.test(chart) ? parseMermaid(chart) : undefined;
+const text = graph?.edges.map(({ source, target, label, hasArrowStart }) => {
+  const from = graph.nodes.get(source)?.label;
+  const to = graph.nodes.get(target)?.label;
+  return [from, label, hasArrowStart ? '双向连接' : '到', to].filter(Boolean).join(' ');
+}).join('。');
 ---
 <figure class="mermaid-figure wide">
-  <figcaption>{label}</figcaption>
-  <pre class="mermaid">{chart}</pre>
+  <figcaption>
+    {label}
+    <button class="expand" type="button" aria-haspopup="dialog" hidden>放大查看 <Icon name="external" size={15} /></button>
+  </figcaption>
+  <img class="diagram" src={source} alt={label} width={Math.ceil(Number(width))} height={Math.ceil(Number(height))} />
+  <span class="sr-only">{text ?? chart}</span>
+  <dialog aria-label={label}>
+    <div class="viewer-bar">
+      <strong>{label}</strong>
+      <div class="tools">
+        <button type="button" class="minus" aria-label="缩小">−</button>
+        <button type="button" class="fit" aria-label="适应宽度">适宽</button>
+        <button type="button" class="plus" aria-label="放大">+</button>
+        <button type="button" class="close" aria-label="关闭大图" autofocus><Icon name="close" /></button>
+      </div>
+    </div>
+    <div class="viewport" tabindex="0" role="region" aria-label="可滚动的流程图"></div>
+  </dialog>
 </figure>
 
 <style>
   .mermaid-figure {
-    margin-block: 2em;
-    overflow: hidden;
-    padding: 16px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
+    margin-block: 2em; overflow: hidden; padding: clamp(10px, 2vw, 18px);
+    border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface);
   }
-  figcaption { margin-bottom: 12px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .025em; }
-  .mermaid { overflow-x: auto; font: inherit; }
-  .mermaid :global(svg) { margin-inline: auto; }
-  /* 渲染前隐藏源码，避免闪现文本 */
-  .mermaid:not([data-processed]) { visibility: hidden; min-height: 120px; }
+  figcaption, .viewer-bar, .tools, button:not([hidden]) { display: flex; align-items: center; gap: 8px; }
+  figcaption, .viewer-bar { justify-content: space-between; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+  figcaption { margin: 0 3px 12px; text-wrap: balance; }
+  .diagram { display: block; margin-inline: auto; max-width: 100%; border-radius: 0; }
+  .interactive .diagram { cursor: zoom-in; }
+  button { flex: none; min-height: 36px; justify-content: center; color: var(--accent); }
+  .expand { font-size: 13px; gap: 4px; }
+  .tools button { min-width: 36px; border: 1px solid var(--line-strong); border-radius: 6px; font: 500 18px var(--sans); }
+  .tools .fit { min-width: 48px; font-size: 13px; }
+  button:hover { color: var(--ink); }
+  button:disabled { opacity: .5; cursor: default; }
+  dialog {
+    position: fixed; inset: 0; margin: auto; width: min(96vw, 1280px); height: 94dvh; max-height: none; max-width: none;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px;
+  }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgb(4 10 24 / .62); }
+  :global(html:has(.mermaid-figure dialog[open])) { overflow: hidden; }
+  .viewer-bar { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .viewport { display: flex; flex: 1; overflow: auto; overscroll-behavior: contain; }
+  .viewport:focus-visible { outline-offset: -3px; }
+  .viewport :global(img) { flex: none; max-width: none; margin: auto; }
+  @media (max-width: 580px) {
+    .viewer-bar { align-items: start; flex-direction: column; }
+    .tools { width: 100%; }
+    .tools .close { margin-left: auto; }
+  }
 </style>
-
 <script>
-  import mermaid from 'mermaid';
+  document.querySelectorAll<HTMLElement>('.mermaid-figure').forEach(figure => {
+    const source = figure.querySelector<HTMLImageElement>('.diagram')!;
+    const expand = figure.querySelector<HTMLButtonElement>('.expand')!;
+    const dialog = figure.querySelector('dialog')!;
+    const viewport = figure.querySelector<HTMLElement>('.viewport')!;
+    const plus = dialog.querySelector<HTMLButtonElement>('.plus')!;
+    const minus = dialog.querySelector<HTMLButtonElement>('.minus')!;
+    if (typeof dialog.showModal !== 'function') return;
+    const image = new Image();
+    image.alt = source.alt;
 
-  const nodes = [...document.querySelectorAll<HTMLElement>('pre.mermaid')];
-  for (const node of nodes) node.dataset.source = node.textContent ?? '';
-
-  // 与 global.css 的配色保持一致
-  const palettes = {
-    light: { background: '#ffffff', primaryColor: '#f3f3f1', primaryBorderColor: '#d2d2ce', primaryTextColor: '#111113', lineColor: '#75757c', edgeLabelBackground: '#ffffff' },
-    dark: { background: '#141415', primaryColor: '#1c1c1e', primaryBorderColor: '#38383d', primaryTextColor: '#ededed', lineColor: '#8c8c94', edgeLabelBackground: '#141415' },
-  };
-
-  const render = async () => {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: 'base',
-      themeVariables: { ...palettes[dark ? 'dark' : 'light'], darkMode: dark, fontFamily: getComputedStyle(document.body).fontFamily },
-      securityLevel: 'strict',
-      flowchart: { curve: 'basis', htmlLabels: false },
-    });
-    for (const node of nodes) {
-      node.removeAttribute('data-processed');
-      node.textContent = node.dataset.source ?? '';
-    }
-    await mermaid.run({ nodes });
-  };
-
-  void render();
-  document.addEventListener('themechange', () => void render());
+    // A first tap shows the whole chart. A second tap zooms into that part of the graph.
+    const overview = () => Math.min(viewport.clientWidth, viewport.clientHeight * source.naturalWidth / source.naturalHeight);
+    const resize = (width: number, x?: number, y?: number) => {
+      const center = viewport.getBoundingClientRect();
+      const rect = image.getBoundingClientRect();
+      const left = x ?? (center.left + viewport.clientWidth / 2 - rect.left) / rect.width;
+      const top = y ?? (center.top + viewport.clientHeight / 2 - rect.top) / rect.height;
+      const max = Math.max(2 * viewport.clientWidth, source.naturalWidth * 4);
+      const scaled = Math.max(overview(), Math.min(width, max));
+      image.style.width = scaled + 'px';
+      plus.disabled = scaled >= max;
+      minus.disabled = scaled <= overview() + 1;
+      image.style.cursor = minus.disabled ? 'zoom-in' : 'zoom-out';
+      viewport.scrollLeft = left * image.width - viewport.clientWidth / 2;
+      viewport.scrollTop = top * image.height - viewport.clientHeight / 2;
+    };
+    const reset = () => resize(overview(), .5, .5);
+    const open = () => {
+      if (!source.naturalWidth) return;
+      image.src = source.src;
+      viewport.replaceChildren(image);
+      dialog.showModal();
+      reset();
+    };
+    expand.hidden = false;
+    figure.classList.add('interactive');
+    expand.onclick = source.onclick = open;
+    image.onclick = event => {
+      if (!minus.disabled) return reset();
+      resize(Math.max(source.naturalWidth * 1.4, image.width * 2), event.offsetX / image.width, event.offsetY / image.height);
+    };
+    plus.onclick = () => resize(image.width * 1.3);
+    minus.onclick = () => resize(image.width / 1.3);
+    dialog.querySelector<HTMLButtonElement>('.fit')!.onclick = () => resize(viewport.clientWidth);
+    new ResizeObserver(() => { if (dialog.open) reset(); }).observe(viewport);
+    dialog.querySelector<HTMLButtonElement>('.close')!.onclick = () => dialog.close();
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  });
 </script>

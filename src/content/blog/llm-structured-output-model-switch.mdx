@@ -2,15 +2,16 @@
 title: "换了个模型，JSON 解析开始报错：该宽容什么，该拒绝什么"
 description: "兼容 OpenAI 接口不代表支持结构化输出。论文入库项目换模型后遇到代码围栏、多余字段和类型漂移，处理原则是只修确定无歧义的噪声，其余让模型带着错误重试。"
 pubDate: 2026-09-14
+updatedDate: 2026-12-16
 tags: ["LLM 工程", "结构化输出"]
 relatedProject: paper-ingest
 draft: false
 ---
 import Mermaid from '../../components/Mermaid.astro';
 
-论文入库服务要从原文里抽出标题、作者、技术服务等字段，写进数据库。模型输出用 Pydantic 校验，而且设了 `extra="forbid"`：多一个字段也算错。
+我在[企业文献智能入库系统](/projects/paper-ingest/)中把 Dify 基础入库和人工标注流程重构为 LangChain + FastAPI 服务。论文标题、作者、技术服务等字段都要从原文提取，再写入数据库。模型输出用 Pydantic 校验，而且设了 `extra="forbid"`：多一个字段也算错。
 
-换用另一个兼容 OpenAI 接口的模型后，解析开始失败。看原始输出，内容基本是对的，格式不对：
+生产环境更换模型后，接口仍然能调用，解析却开始失败。我在 LangSmith 里对照原始回复和校验错误，发现三种常见情况。
 
 - JSON 外面包了一层 Markdown 代码围栏
 - 应该是字符串的字段返回了数组
@@ -92,6 +93,10 @@ messages.append(HumanMessage(
 - `test_dict_for_str_fails`：对象不能转字符串
 - `test_multilist_on_non_multivalue_field_fails`：非多值字段的多元素数组要失败
 - `test_extra_field_forbidden`：名单外的多余字段要失败
+
+## 格式通过以后，还要检查归属
+
+字段类型正确，不能证明服务归属正确。项目里还用 5,000 篇人工核验过的历史论文做对照，分别处理漏匹配、归属误判和产品线映射偏差。调整提示词与校验规则后，人工复核率降至约 10%。这是整条业务流程的复核比例，不能归因于 JSON 格式修复这一项。
 
 ## 限制
 

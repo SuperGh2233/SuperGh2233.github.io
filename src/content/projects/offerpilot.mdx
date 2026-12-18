@@ -5,8 +5,8 @@ summary: 把算法训练、Java 后端知识学习和复习计划组织成可持
 seoDescription: OfferPilot 个人秋招训练系统：算法与 Java 八股训练、知识图谱、每日 Planner、间隔复习和可选 AI 语义复核。
 status: 个人产品
 showcase: https://supergh2233.github.io/OfferPilot/
-order: 7
-featured: true
+order: 6
+featured: false
 tags:
   - Next.js 16
   - TypeScript
@@ -43,9 +43,9 @@ features:
     detail: 可选 AI 语义复核、代码复盘和模拟面试追问；AI 不可用时保留确定性评分与本地训练流程。
 visual:
   type: image
-  src: ../../assets/projects/offerpilot-live-login.jpg
-  alt: OfferPilot 线上训练系统登录页，展示邮箱登录和注册入口
-  caption: OfferPilot 线上登录页实拍，2026-11-28。
+  src: ../../assets/projects/offerpilot-dashboard.jpg
+  alt: OfferPilot 每日训练页，首日计划包含 2 道算法题和 3 张知识卡
+  caption: 本地 SQLite 演示环境实拍，使用空白训练记录。
   fit: contain
 proof: 每日计划、主动回忆和间隔复习构成一个训练循环。
 takeaways:
@@ -60,6 +60,14 @@ links:
 import Mermaid from '../../components/Mermaid.astro';
 import FeatureGrid from '../../components/FeatureGrid.astro';
 import TagList from '../../components/TagList.astro';
+
+import CaseReplay from '../../components/CaseReplay.astro';
+
+<CaseReplay title="一次 Java 复习，怎样记录掌握程度？" note="本地界面实拍 · 版本 8aa40a1，使用 SQLite 演示数据。点击画面可放大。这条路径使用自评，无需账号或模型。" steps={[
+  {label:'回忆',result:'先看问题，答案暂时隐藏',detail:'从今日任务进入复习。先尝试解释 Java 的编译和运行过程。',image:'/project-media/offerpilot-review.jpg'},
+  {label:'核对',result:'展开答案，对照遗漏的关键点',detail:'如果只回答了“跨平台”，可以继续核对字节码、运行时和平台相关 API。',image:'/project-media/offerpilot-answer.jpg'},
+  {label:'自评',result:'选择“基本理解”，仍有时间撤销',detail:'系统先显示待记录状态，允许纠正误选。这一步还不能算作已经完成。',image:'/project-media/offerpilot-next.jpg'}
+]} />
 
 ## 产品目标
 

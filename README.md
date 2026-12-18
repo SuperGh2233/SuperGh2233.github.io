@@ -1,28 +1,58 @@
-# 郭昊 · 技术博客与项目
+# 郭昊 · AI 应用开发与 Agent 工程
 
-站点地址：https://supergh2233.github.io
+河南大学计算机技术硕士在读，2027 届。实习期间，我参与开发的投标检索和企业文献入库系统已投入使用。个人项目里，我用 Java 写了一个终端编码助手 Hao CLI。
 
-基于 Astro、TypeScript 与 MDX 的个人技术博客和项目作品集，支持浅色 / 深色主题，部署目标为 GitHub Pages。
+[作品集](https://supergh2233.github.io/) · [公开简历 PDF](public/guo-hao-resume.pdf) · [全部项目](https://supergh2233.github.io/projects/) · [技术博客](https://supergh2233.github.io/blog/) · [GitHub 主页](https://github.com/SuperGh2233)
 
-## 本地开发
+## 先看三个项目
 
-需要 Node.js 22.12 及以上（`.nvmrc` 指定 22，`package.json` 的 `engines` 要求 `>=22.12`）。执行 `npm install` 安装依赖，然后执行 `npm run dev` 启动开发服务器。
+| 项目 | 我解决的问题 | 验证入口 |
+| --- | --- | --- |
+| [投标材料智能检索与辅助生成系统](https://supergh2233.github.io/projects/enterprise-rag/) · 实习 | 负责需求调研、方案设计与核心开发。312 条标注用例中，混合召回的 Recall@10 为 83.6%，精排后 Top-1 命中率从 54.8% 提升到 76.9%。 | [模拟检索](https://supergh2233.github.io/projects/enterprise-rag/#demo) · [离线评估](https://supergh2233.github.io/projects/enterprise-rag/#retrieval-evaluation) |
+| [企业文献智能入库系统](https://supergh2233.github.io/projects/paper-ingest/) · 实习 | 将 Dify 基础入库和人工标注流程重构为 LangChain + FastAPI 服务。用 5,000 篇人工核验论文做对照，人工复核率降至约 10%。 | [模型切换](https://supergh2233.github.io/blog/llm-structured-output-model-switch/) · [历史链接迁移](https://supergh2233.github.io/projects/paper-ingest/#link-migration) |
+| [Hao CLI](https://supergh2233.github.io/projects/hao-cli/) · 独立开发 | 用 Java 实现 Agent Harness 与终端编码助手。固定长对话测试中，估算的上下文占用减少约 51%，保留用户约束、近期工具结果和调用配对。 | [压缩实验](https://supergh2233.github.io/projects/hao-cli/#context-evidence) · [测试回放](https://supergh2233.github.io/projects/hao-cli/#demo) · [源码](https://github.com/SuperGh2233/Haocli) |
 
-默认访问地址为 http://localhost:4321。
+## 工程笔记
+
+- [同样通过 4 道题，为什么输入 Token 差了 12%？](https://supergh2233.github.io/blog/haocli-context-ablation/) 拆开 5 道任务的请求记录，解释小样本实验的局限。
+- [Agent 写入超时后，怎样判断该不该重试？](https://supergh2233.github.io/blog/agent-write-timeout/) 通过故障注入验证数据库写入行为。
+- [吞吐涨了，为什么这次调度策略仍然要被拒绝？](https://supergh2233.github.io/blog/schedx-canary-verdict/) 一起检查成功响应、延迟和后台进度。
+
+[![作品集首页预览](docs/portfolio-preview.jpg)](https://supergh2233.github.io/)
+
+## 站点开发
+
+本站使用 Astro、TypeScript 和 MDX，支持浅色和深色主题，部署在 GitHub Pages。使用 Node.js 22.12 或更高版本。
+
+```bash
+npm ci
+npm run dev
+```
+
+默认开发地址为 [localhost:4321](http://localhost:4321)。
+
+<details>
+<summary>构建、维护与部署</summary>
 
 ## 检查与生产构建
 
 执行 `npm run check`，依次运行：
 
 1. `scripts/check-blog.test.mjs`：文章检查脚本自身的测试；
-2. `scripts/check-blog.mjs`：检查 `src/content/blog/` 下文章的 frontmatter 与 Markdown 结构；
+2. `scripts/check-blog.mjs`：检查 `src/content/blog/` 下文章的 frontmatter、Markdown 结构，以及公开文章的摘要残句和待审核备注；
 3. `astro check`：类型检查。
 
 然后执行 `npm run build` 生成静态站点，`npm run preview` 本地预览。构建产物位于 `dist/`。CI 会在构建前运行同样的 `npm run check`。
 
 ## 内容维护
 
-访问 [内容管理后台](https://supergh2233.github.io/admin/) 编辑个人简介、项目列表和技术文章。保存会向 `main` 提交内容，由 GitHub Actions 构建并发布。另有自动化流程会直接向 `main` 提交技术文章，提交后同样触发构建与发布。
+- 首页按项目的 `order` 排序，`spotlight` 指定首屏项目，`featured` 展示其他代表作。首屏选中 Hao CLI 时，`HaoTerminal.astro` 回放两种写入权限下的 SDK 测试。模型回复按测试预设，页面不执行命令。精选文章在 `src/pages/index.astro` 按文件名指定，只展示已发布内容。
+- 首页的 `homeNote` 讲项目中的具体经历，留空时显示 `description`。简历仍使用 `description`。用 `metric` 配置小记下方的评估链接。填写 `label`、`value`、`context` 和 `anchor`，例如 `#retrieval-evaluation`。正文保留同名锚点，写清样本、计算方法和局限。多组同口径数据可用 `Comparison.astro` 对照。
+- `src/pages/about.astro` 同时提供网页版简历和 A4 打印样式。简历的项目名称、介绍和结果直接读取对应项目的 `title`、`description` 和 `proof`。更新简历后，导出无页眉页脚的单页 PDF，检查项目链接指向正式站点，替换 `public/guo-hao-resume.pdf`。请勿加入私人联系方式或内部材料。
+- 项目回放组件为 `src/components/CaseReplay.astro`。对应的按钮文案和跳转地址由 `src/lib/projects.ts` 中的 `projectDemo` 管理。使用真实测试结果、实拍界面或明确标注的模拟数据。相关实验只对注明的版本和环境负责。
+- 更新首页后，检查 `docs/portfolio-preview.jpg` 和 `public/og-default.png`。前者用于仓库预览，后者是 1200 × 630 的默认分享图。单独设置项目截图时，分享卡片会读取截图的替代文字。
+
+维护者可访问 [内容管理后台](https://supergh2233.github.io/admin/) 编辑个人简介、项目列表和技术文章。保存会向 `main` 提交内容，由 GitHub Actions 构建并发布。另有自动化流程会直接向 `main` 提交技术文章，提交后同样触发构建与发布。
 
 - 个人简介和首页介绍保存在 `src/profile.json`。
 - 项目案例位于 `src/content/projects/`，每个项目一个 MDX 文件，文件名即 URL（`/projects/<文件名>/`）。frontmatter 承载卡片、案例速览和页头信息，字段定义见 `src/content.config.ts`；`order` 控制排序，`featured` / `spotlight` 控制首页展示。正文中可用 `<Mermaid>`、`<FeatureGrid>`、`<TagList>` 组件。
@@ -54,8 +84,10 @@ GitHub Actions 部署工作流位于 `.github/workflows/deploy.yml`，使用 `.n
 - TypeScript：类型支持
 - 原生 CSS：颜色变量集中在 `src/styles/global.css` 顶部，用 `light-dark()` 同时定义浅色和深色
 - MDX：可组合组件的技术文章
-- Mermaid：流程图与架构图
+- `beautiful-mermaid` 在构建时将 Mermaid 流程图渲染为 SVG。新增图表后检查节点、连线、深浅色和放大视图。
 - @astrojs/sitemap：自动生成站点地图
 - @astrojs/rss：文章 RSS 订阅（`/rss.xml`）
 
-项目内容只展示已知的个人经历与项目事实；企业实践经过概括，不包含内部代码、客户信息或业务数据。
+项目内容只展示已知的个人经历与项目事实；企业实践使用脱敏流程与汇总指标，不包含内部代码、客户信息或原始业务数据。
+
+</details>

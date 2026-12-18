@@ -64,6 +64,11 @@
               "widget": "text"
             },
             {
+              "name": "email",
+              "label": "联系邮箱",
+              "widget": "string"
+            },
+            {
               "name": "githubUrl",
               "label": "GitHub 主页",
               "widget": "string",
@@ -111,6 +116,13 @@
           "widget": "text"
         },
         {
+          "name": "homeNote",
+          "label": "首页项目小记",
+          "widget": "text",
+          "required": false,
+          "hint": "用一个具体例子讲清项目做了什么。留空时显示卡片简介。"
+        },
+        {
           "name": "summary",
           "label": "案例页导语",
           "widget": "text",
@@ -137,6 +149,35 @@
           "value_type": "int",
           "default": 100,
           "hint": "数字越小越靠前。"
+        },
+        {
+          "name": "metric",
+          "label": "首页项目指标",
+          "widget": "object",
+          "required": false,
+          "collapsed": true,
+          "fields": [
+            {
+              "name": "label",
+              "label": "指标名称",
+              "widget": "string"
+            },
+            {
+              "name": "value",
+              "label": "显示值（含单位）",
+              "widget": "string"
+            },
+            {
+              "name": "context",
+              "label": "样本与口径",
+              "widget": "string"
+            },
+            {
+              "name": "anchor",
+              "label": "详情页证据锚点（如 #context-evidence）",
+              "widget": "string"
+            }
+          ]
         },
         {
           "name": "featured",

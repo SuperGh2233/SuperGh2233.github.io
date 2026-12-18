@@ -1,55 +1,25 @@
 ---
-import ProjectVisual from './ProjectVisual.astro';
-import { getPublishedPosts } from '../lib/blog';
 import type { Project } from '../lib/projects';
 
-interface Props {
-  project: Project;
-}
-
-const { project } = Astro.props;
-const { visual, takeaways, links } = project.data;
-const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.relatedProject?.id === project.id);
-const hasLinks = links.length > 0 || relatedPosts.length > 0;
+interface Props { project: Project; id: string; title: string }
+const { project, id, title } = Astro.props;
 ---
-{visual && takeaways.length > 0 && (
-  <section class="case-overview-section" aria-labelledby="case-overview-heading">
-    <div class="container">
-      <div class="case-overview">
-        <div>
-          <h2 id="case-overview-heading">案例速览</h2>
-          <dl>
-            {takeaways.map((takeaway) => (
-              <div>
-                <dt>{takeaway.title}</dt>
-                <dd>{takeaway.detail}</dd>
-              </div>
-            ))}
-          </dl>
-          {hasLinks && (
-            <div class="case-overview-links">
-              {links.map(({ label, href }) => {
-                const external = href.startsWith('https://');
-                return (
-                  <a class="text-link" href={href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
-                    {label} <span aria-hidden="true">{external ? '↗' : '↓'}</span>
-                  </a>
-                );
-              })}
-              {relatedPosts.map((post) => (
-                <a class="text-link case-article-link" href={`/blog/${post.id}/`}>
-                  {post.data.title} <span aria-hidden="true">→</span>
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-        <ProjectVisual visual={visual} detail />
-      </div>
-    </div>
-  </section>
-)}
+<section aria-labelledby={id}>
+  <h2 id={id}>{title}</h2>
+  <dl>
+    {project.data.takeaways.map(({ title, detail }) => (
+      <div><dt>{title}</dt><dd>{detail}</dd></div>
+    ))}
+  </dl>
+</section>
 
 <style>
-  .case-article-link { white-space: normal; display: inline; }
+  h2 { font-size: 25px; font-weight: 680; line-height: 1.4; }
+  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin: 20px 0 32px; }
+  dl > div { border-inline-start: 2px solid var(--accent-line); padding-left: 16px; }
+  dt { font-weight: 650; margin-bottom: 6px; }
+  dd { color: var(--body); font-size: 15px; line-height: 1.8; }
+  @media (max-width: 760px) {
+    dl { grid-template-columns: minmax(0,1fr); gap: 15px; }
+  }
 </style>

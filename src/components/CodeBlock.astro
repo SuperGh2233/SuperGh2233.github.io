@@ -1,0 +1,49 @@
+---
+import Icon from './Icon.astro';
+
+const language = Astro.props['data-language'];
+const names: Record<string, string> = { bash: 'Bash', java: 'Java', ts: 'TypeScript', python: 'Python', json: 'JSON', text: '文本' };
+---
+<div class="snippet">
+  <div class="code-toolbar">
+    <span>{names[language] ?? language ?? '代码'}</span>
+    <button type="button" hidden><Icon name="copy" size={15} /><span aria-live="polite">复制代码</span></button>
+  </div>
+  <pre {...Astro.props}><slot /></pre>
+</div>
+
+<style>
+  .code-toolbar {
+    display: flex; align-items: center; justify-content: space-between; min-height: 40px;
+    padding-inline: 16px 10px; background: var(--surface-soft); color: var(--muted);
+    border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius-md) var(--radius-md) 0 0;
+    font: 500 13px var(--mono);
+  }
+  .snippet pre { border-top-left-radius: 0; border-top-right-radius: 0; }
+  button:not([hidden]) {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding-inline: 6px;
+    color: var(--ink-soft); font-family: var(--sans);
+  }
+  button:hover { color: var(--accent); }
+</style>
+
+<script>
+  document.querySelectorAll('.snippet').forEach(block => {
+    const button = block.querySelector('button')!;
+    const label = button.querySelector('span')!;
+    const code = block.querySelector('code')!;
+    let reset: number;
+    button.hidden = false;
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        label.textContent = '已复制';
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        label.textContent = '请手动复制';
+      }
+      clearTimeout(reset);
+      reset = window.setTimeout(() => { label.textContent = '复制代码'; }, 2400);
+    };
+  });
+</script>

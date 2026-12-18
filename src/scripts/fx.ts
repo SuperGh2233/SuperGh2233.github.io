@@ -1,69 +1,31 @@
-// 视觉动效：滚动进度、滚动揭示、光标光斑、3D 倾斜。全部为渐进增强，无 JS 时页面完整可用。
+// Reading progress and sticky indexes share one layout read per frame.
 const root = document.documentElement;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-// 1. 滚动进度条 + 页眉状态
 const bar = document.querySelector<HTMLElement>('.scroll-progress');
-const header = document.querySelector<HTMLElement>('.site-header');
-let ticking = false;
-const onScroll = () => {
-  if (ticking) return;
-  ticking = true;
-  requestAnimationFrame(() => {
+const header = document.querySelector('.site-header');
+const sections = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-track] a[href^="#"]')).flatMap(link => {
+  const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+  return target ? [{ target, link }] : [];
+});
+let active: HTMLAnchorElement | undefined;
+let frame = 0;
+function updateProgress() {
+  if (frame) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
     const max = root.scrollHeight - innerHeight;
-    bar?.style.setProperty('--progress', String(max > 0 ? Math.min(scrollY / max, 1) : 0));
-    header?.classList.toggle('is-scrolled', scrollY > 8);
-    ticking = false;
-  });
-};
-addEventListener('scroll', onScroll, { passive: true });
-onScroll();
-
-// 2. 滚动揭示（同组元素错峰入场）
-if (!reduce && 'IntersectionObserver' in window) {
-  const groups = document.querySelectorAll<HTMLElement>(
-    '.article-list, .project-grid, .section-heading, .case-overview, .feature-post',
-  );
-  const io = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      const el = entry.target as HTMLElement;
-      el.classList.add('in');
-      // 动画结束后移除 reveal，避免它的 transform 覆盖卡片自身的悬停效果
-      setTimeout(() => el.classList.remove('reveal'), 900 + (parseInt(el.style.getPropertyValue('--d')) || 0));
-      io.unobserve(entry.target);
-    }
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-
-  groups.forEach((group) => {
-    const isList = group.matches('.article-list, .project-grid');
-    const targets = isList ? [...group.children] as HTMLElement[] : [group];
-    targets.forEach((el, i) => {
-      el.classList.add('reveal');
-      el.style.setProperty('--d', `${Math.min(i, 6) * 70}ms`);
-      io.observe(el);
-    });
+    const offset = (header?.getBoundingClientRect().bottom ?? 0) + 48;
+    const atEnd = scrollY >= max - 2;
+    const requested = atEnd && sections.find(({ link }) => link.hash === location.hash);
+    const current = requested || (atEnd ? sections.at(-1) : sections.findLast(({ target }) => target.getBoundingClientRect().top <= offset) ?? sections[0]);
+    bar?.style.setProperty('--progress', String(max > 0 ? Math.max(0, Math.min(scrollY / max, 1)) : 0));
+    if (!current || current.link === active) return;
+    active?.removeAttribute('aria-current');
+    active = current.link;
+    active.setAttribute('aria-current', 'location');
   });
 }
-
-// 3. 光标光斑 + 倾斜
-if (finePointer) {
-  document.addEventListener('pointermove', (event) => {
-    const card = (event.target as Element | null)?.closest<HTMLElement>('.project-card');
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
-    card.style.setProperty('--my', `${event.clientY - rect.top}px`);
-  }, { passive: true });
-
-  if (!reduce) {
-    // 首页 hero 背景光斑跟随鼠标
-    const hero = document.querySelector<HTMLElement>('.hero');
-    hero?.addEventListener('pointermove', (event) => {
-      const r = hero.getBoundingClientRect();
-      hero.style.setProperty('--hx', `${event.clientX - r.left}px`);
-      hero.style.setProperty('--hy', `${event.clientY - r.top}px`);
-    }, { passive: true });
-  }
-}
+addEventListener('scroll', updateProgress, { passive: true });
+addEventListener('resize', updateProgress);
+addEventListener('hashchange', updateProgress);
+new ResizeObserver(updateProgress).observe(document.body);
+updateProgress();

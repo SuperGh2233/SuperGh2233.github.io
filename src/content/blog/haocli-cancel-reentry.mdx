@@ -1,0 +1,88 @@
+---
+title: "明明调了 cancel()，为什么 Hao CLI 还返回完成？"
+description: "一次嵌套调用让外层任务丢了取消信号。用三个确定性测试重现问题，再看 Java 如何在拒绝重入、正常返回和初始化失败时保留调用方的状态。"
+pubDate: 2026-12-14
+tags: ["Agent Runtime", "Java", "可靠性"]
+relatedProject: hao-cli
+draft: true
+---
+
+我给 Hao CLI 的 Java 接口补了一个测试。模型收到第一条请求时，在回调里再次调用同一个实例。内层调用如预期被拒绝。接着我取消外层任务，拿到的结果却是 `COMPLETED`。
+
+最初我怀疑取消得太晚了。可这段测试只用一个线程，模型回复也提前写好了。在回调返回前，`cancel()` 就已经执行。那执行循环检查的，还是刚才取消的那个任务吗？
+
+## 用一条固定回复复现
+
+Hao CLI 用一个小对象记录任务是否被取消，下面称它为“令牌”。调用方通过实例找到令牌，执行循环则通过当前线程的上下文找到它。正常情况下，两边拿到的是同一个对象。
+
+下面摘出[回归测试](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/agent/HaoRuntimeCancellationTest.java)中控制先后顺序的几行。`onRequest` 是测试模型发出请求时的回调。
+
+```java
+model.onRequest((number, messages) -> {
+    if (number == 1) {
+        assertThrows(IllegalStateException.class, () -> runtime.run("重复调用"));
+        runtime.cancel();
+    }
+});
+
+assertEquals(HaoRuntime.Status.CANCELLED, runtime.run("外层").status());
+```
+
+在旧版 `83ca6e8` 上，第一条断言通过，最后一条失败。单看异常，容易以为内层调用什么也没做。翻到[旧版 run 方法](https://github.com/SuperGh2233/Haocli/blob/83ca6e82777457a8744a0536e34df6181042e60b/src/main/java/com/haocli/agent/HaoRuntime.java#L150)，问题出在抛异常之前。
+
+## 被拒绝的调用改了什么
+
+| 时刻 | 实例记录的令牌 | 当前线程能找到的令牌 |
+| --- | --- | --- |
+| 外层开始 | A | A |
+| 内层先初始化取消上下文 | A | B |
+| 内层发现实例正忙，清理 B 并抛错 | A | 无 |
+| 调用方取消外层 | A 已取消 | 无 |
+
+旧实现先登记新令牌，再尝试占用实例。内层调用清理了自己登记的 B，却没有把 A 放回去。外层仍持有 A，`cancel()` 也确实修改了它。执行循环再去查当前令牌时，已经查不到 A 了。
+
+## 为什么只调整顺序还不够
+
+我把占用实例的检查提前到初始化之前。这样，同一实例被重复调用时，连用户提供的上下文回调都不会运行。
+
+接着我把内层换成另一个空闲实例。它有权启动，返回后外层依然需要拿回自己的令牌。这就要求内层调用记住进入时的绑定，并在退出时恢复它。
+
+```java
+CancellationToken previous = LOCAL.get();
+LOCAL.set(token);
+try {
+    return task.get();
+} finally {
+    if (previous == null) {
+        LOCAL.remove();
+    } else {
+        LOCAL.set(previous);
+    }
+}
+```
+
+这里取的是线程自己的 `LOCAL.get()`。如果改用 `current()`，在线程没有绑定时还会读到全局后备值。把那个值写回本线程，会凭空多出一个绑定。[取消上下文的实现](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/main/java/com/haocli/runtime/CancellationContext.java)
+
+## 三个测试分别防什么
+
+| 场景 | 旧版结果 | 修复后 |
+| --- | --- | --- |
+| 同一实例拒绝重入后取消 | 外层返回 `COMPLETED` | 外层返回 `CANCELLED`，下次运行正常 |
+| 另一个实例执行完再取消外层 | 外层返回 `COMPLETED` | 外层返回 `CANCELLED` |
+| 初始化抛错后再用同一实例 | 重试返回后调用方的令牌丢失 | 实例可以重试，原令牌仍在 |
+
+我在 JDK 21 下把同一份测试分别放到修复前后的代码里。旧版 3 项失败，[修复提交](https://github.com/SuperGh2233/Haocli/commit/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c)上 3 项通过。
+
+在包含修复的 Hao CLI 仓库根目录执行以下命令。macOS、Linux 和 Windows PowerShell 都可以使用，需要 Maven，无需模型密钥。
+
+```bash
+mvn test "-DskipTests=false" "-Dtest=HaoRuntimeCancellationTest"
+```
+
+如果只看到 `BUILD SUCCESS`，再找一下 `Tests run: 3`。仓库默认跳过测试，漏掉第一个参数就可能没有执行任何断言。
+
+## 下次排查取消问题
+
+我会先在发出取消请求和读取取消状态的两处，核对令牌是否仍指向同一个任务。遇到嵌套调用，还要多看一步，确认退出时恢复了谁的状态。
+
+这次覆盖的是同线程嵌套和异常退出。已经发往外部的请求能否立即中断、已经写入的内容如何回滚，需要分别验证。单凭一个 `CANCELLED` 无法回答这两个问题。

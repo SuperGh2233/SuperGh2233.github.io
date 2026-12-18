@@ -1,0 +1,27 @@
+---
+const paths = {
+  arrow: 'M4 12h16m-7-7 7 7-7 7',
+  external: 'M6 18 18 6M6 6h12v12',
+  down: 'M12 4v16M5 13l7 7 7-7',
+  file: 'M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8zM14 2v6h6M8 12h8m-8 4h6',
+  folder: 'M2 7V5a1 1 0 0 1 1-1h6l3 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Zm0 3h20',
+  trophy: 'M7 3h10v6a5 5 0 0 1-10 0V3Zm0 2H3a1 1 0 0 0-1 1v1a5 5 0 0 0 5 5h1m9-7h4a1 1 0 0 1 1 1v1a5 5 0 0 1-5 5h-1m-4 2v4m-6 3h12m-10 0 1-3h6l1 3',
+  briefcase: 'M9 6V4q0-2 2-2h2q2 0 2 2v2M4 6h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Zm-2 5q10 4 20 0m-10 1v3',
+  terminal: 'm4 5 7 7-7 7m9 0h7',
+  layers: 'm12 2 10 5-10 5L2 7Zm-10 10 10 5 10-5M2 17l10 5 10-5',
+  repeat: 'M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7',
+  check: 'm5 12 4 4L19 6',
+  copy: 'M8 8h13v13H8zM4 16H3V3h13v1',
+  close: 'm6 6 12 12m0-12L6 18',
+  play: 'M6 4v16l14-8z',
+  book: 'M4 19V5a3 3 0 0 1 3-3h13v16H7a2 2 0 0 0 0 4h13m-2-4v4M8 6v6l2-1 2 1V6',
+  rss: 'M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9m-7 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+  chat: 'M21 12a9 9 0 0 1-9 9c-1.6 0-3-.4-4.4-1.1L3 21l1.1-4.6A9 9 0 1 1 21 12ZM8 11h8m-8 4h4',
+};
+interface Props { name: keyof typeof paths; size?: number }
+const { name, size = 18 } = Astro.props;
+---
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d={paths[name]} />
+</svg>

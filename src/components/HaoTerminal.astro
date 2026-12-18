@@ -1,0 +1,163 @@
+---
+import Icon from './Icon.astro';
+
+interface Props { href: string }
+const { href } = Astro.props;
+// The SDK test uses a scripted model. These rows summarize its assertions, not a live shell session.
+const modes = [
+  { id: 'edit', label: '允许编辑', tool: '允许写入', answer: '“写好了”', result: '读回 x.txt，内容为 hi' },
+  { id: 'read', label: '默认只读', tool: '拒绝写入 · DENIED', answer: '“写不了”', result: '磁盘核对，x.txt 不存在' },
+];
+const waves = Array.from({ length: 32 }, (_, i) => {
+  // Cross-sections of the same folded ribbon, in the terminal's masthead only.
+  const t = i / 31;
+  return 'M0 ' + (84 - 42*t) + ' C95 ' + (92 - 110*t) + ' 104 ' + (8 + 138*t)
+    + ' 202 ' + (39 + 21*t) + ' S304 ' + (8 + 100*t) + ' 400 ' + (68 - 52*t);
+});
+---
+<hao-terminal role="group" aria-label="Hao CLI 写入权限测试回放">
+  <div class="title-bar">
+    <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="window-title"><Icon name="terminal" size={15} /> Hao CLI</span>
+    <a href={href + '#demo'} title="查看预设模型回复的 SDK 测试与复现方法">测试回放 <Icon name="external" size={14} /></a>
+  </div>
+  <div class="screen">
+    <div class="masthead" aria-hidden="true">
+      <svg class="waves" viewBox="0 0 400 128" preserveAspectRatio="none" fill="none">
+        <defs>
+          <linearGradient id="wave-ink">
+            <stop stop-color="#3fb8c6" stop-opacity="0"/>
+            <stop offset=".45" stop-color="#5fd0dc"/>
+            <stop offset=".72" stop-color="#b8f1f5"/>
+            <stop offset="1" stop-color="#4aa7b8"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#wave-ink)" stroke-width=".85">
+          {waves.map((path, i) => <path d={path} opacity={.35 + .6 * i / waves.length} />)}
+        </g>
+      </svg>
+      <svg class="wordmark" viewBox="0 0 144 60" fill="currentColor">
+        <defs>
+          <linearGradient id="hao-ink" x1="0" x2="0" y1="0" y2="1">
+            <stop stop-color="#3fb8c6"/><stop offset="1" stop-color="#20efff"/>
+          </linearGradient>
+        </defs>
+        <g fill="url(#hao-ink)">
+          <path d="M0 0h12v10H0zM30 0h12v10H30zM0 12.5h12v10H0zM30 12.5h12v10H30zM0 25h42v10H0zM0 37.5h12v10H0zM30 37.5h12v10H30zM0 50h12v10H0zM30 50h12v10H30z"/>
+          <path d="M54 0h30v10H54zM48 12.5h12v10H48zM78 12.5h12v10H78zM48 25h42v10H48zM48 37.5h12v10H48zM78 37.5h12v10H78zM48 50h12v10H48zM78 50h12v10H78z"/>
+          <path d="M102 0h36v10h-36zM96 12.5h12v10H96zM132 12.5h12v10h-12zM96 25h12v10H96zM132 25h12v10h-12zM96 37.5h12v10H96zM132 37.5h12v10h-12zM102 50h36v10h-36z"/>
+        </g>
+      </svg>
+      <span>CLI</span>
+    </div>
+    <p class="prompt"><Icon name="terminal" size={19} /> 把 <code>hi</code> 写入 <code>x.txt</code><i aria-hidden="true"></i></p>
+    <div class="runs" aria-live="polite" aria-atomic="true">
+      {modes.map(({ id, tool, answer, result }) => (
+        <div class:list={['run', id]}>
+          <div class="row"><b>工具调用</b><code>write_file("x.txt", "hi")</code></div>
+          <div class="row"><b>权限检查</b><span class="decision">{tool}</span></div>
+          <div class="row"><b>模型回复</b><span>{answer}</span></div>
+          <div class="row result"><Icon name="check" size={17} /> {result}</div>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="toolbar">
+    <fieldset aria-label="切换测试权限">
+      {modes.map(({ id, label }, i) => (
+        <label><input name="hao-mode" value={id} type="radio" checked={i === 0}/><span>{label}</span></label>
+      ))}
+    </fieldset>
+    <span class="scripted">预设模型回复</span>
+    <button type="button" aria-label="重新播放当前测试" hidden><Icon name="repeat" size={15} /> 重播</button>
+  </div>
+</hao-terminal>
+
+<script>
+  class HaoTerminal extends HTMLElement {
+    connectedCallback() {
+      const replay = this.querySelector('button')!;
+      replay.hidden = false;
+      replay.onclick = () => {
+        for (const animation of this.querySelector('.runs')!.getAnimations({ subtree: true })) {
+          animation.currentTime = 0;
+          animation.play();
+        }
+      };
+    }
+  }
+  customElements.define('hao-terminal', HaoTerminal);
+</script>
+
+<style>
+  hao-terminal {
+    --gutter: clamp(22px, 2.25vw, 32px);
+    display: block; position: relative; overflow: hidden; isolation: isolate; color-scheme: dark;
+    background: var(--panel); color: var(--panel-ink); border: 1px solid var(--panel-line); border-radius: 16px;
+    box-shadow: 0 28px 56px -22px rgb(13 43 107 / .38), 0 8px 24px -10px rgb(0 14 46 / .18);
+    font: 14px/1.6 var(--mono); -webkit-font-smoothing: auto;
+  }
+  .title-bar, .toolbar {
+    display: flex; align-items: center; justify-content: space-between; background: rgb(255 255 255 / .035);
+    color: var(--panel-muted); padding: 0 20px;
+  }
+  .title-bar { height: 45px; border-bottom: 1px solid var(--panel-line); font-size: 12px; }
+  .window-title { position: absolute; left: 50%; transform: translateX(-50%); color: var(--panel-ink); }
+  .title-bar span, a, button:not([hidden]) { display: inline-flex; align-items: center; gap: 7px; }
+  .lights i { width: 10px; height: 10px; border-radius: 50%; background: #ff695f; }
+  .lights i:nth-child(2) { background: #ffc04d; }
+  .lights i:nth-child(3) { background: #52d881; }
+  a, button { min-height: 36px; font: 500 13px var(--sans); color: var(--panel-muted); }
+  a:hover, button:hover { color: var(--panel-ink); }
+  a:focus-visible, button:focus-visible, label:has(:focus-visible) { outline: 2px solid var(--panel-accent); outline-offset: 2px; }
+  .screen { position: relative; overflow: hidden; padding: 26px var(--gutter) 21px; background: radial-gradient(85% 66% at 90% 0%, #0c2328, transparent); }
+  .masthead { display: flex; gap: 10px; align-items: end; color: #52dbff; font-weight: 700; }
+  .wordmark { width: 116px; filter: drop-shadow(0 0 14px rgb(20 130 255 / .24)); }
+  .masthead span { line-height: 1; letter-spacing: .04em; }
+  .waves { position: absolute; top: 0; right: -3%; width: 68%; height: 110px; pointer-events: none; }
+  .prompt { display: flex; align-items: center; gap: .4em; margin: 26px 0 13px; font: 550 16px/1.5 var(--sans); }
+  .prompt svg, code { color: var(--panel-accent); }
+  .prompt i { width: 7px; height: 16px; background: var(--panel-accent); animation: blink .85s steps(2) 4; }
+  code { font: inherit; font-family: var(--mono); }
+  .prompt code { color: inherit; }
+  .row { display: flex; align-items: center; column-gap: 1em; min-height: 31px; animation: show-row .26s var(--ease-out) .18s both; }
+  .row:nth-child(2) { animation-delay: .52s; }
+  .row:nth-child(3) { animation-delay: .86s; }
+  .row b { color: var(--panel-muted); white-space: nowrap; font: 400 .95em var(--sans); }
+  .edit .decision, .result { color: var(--good); }
+  .read .decision { color: var(--warning); }
+  .result { margin-top: 10px; gap: 8px; animation-delay: 1.22s; }
+  .read, hao-terminal:has([value="read"]:checked) .edit { display: none; }
+  hao-terminal:has([value="read"]:checked) .read { display: block; }
+  .toolbar { padding-block: 11px; border-top: 1px solid var(--panel-line); font-family: var(--sans); }
+  .scripted { margin-left: auto; font-size: 12px; }
+  button { margin-left: 18px; }
+  fieldset { display: flex; padding: 3px; border: 1px solid var(--panel-line); border-radius: 8px; background: var(--panel); }
+  label { position: relative; cursor: pointer; border-radius: 5px; }
+  input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  label span { display: block; padding: 5px 14px; border-radius: inherit; font-size: 13px; }
+  label:hover, :checked + span { color: var(--panel-ink); }
+  :checked + span { background: #24555c; }
+  @keyframes show-row { from { opacity: 0; transform: translateY(3px); } }
+  @keyframes blink { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .toolbar button { display: none; } }
+  @media (max-width: 360px) {
+    .scripted { display: none; }
+  }
+  @media (max-width: 480px) {
+    button { margin-left: 12px; }
+    hao-terminal { --gutter: 18px; font-size: clamp(11px, 3.3vw, 14px); border-radius: 12px; }
+    .title-bar, .toolbar { padding-inline: 14px; }
+    .title-bar { height: 40px; }
+    .toolbar { padding-block: 8px; }
+    .lights i { width: 8px; height: 8px; }
+    .lights { gap: 5px; }
+    .screen { padding-block: 20px 14px; }
+    .wordmark { width: 86px; }
+    .waves { width: 60%; height: 83px; }
+    .prompt { font-size: 15px; margin: 18px 0 10px; }
+    .row { min-height: 27px; }
+    .result { margin-top: 6px; }
+    label span { padding: 6px 11px; }
+  }
+</style>

@@ -2,42 +2,38 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SEO, { type ArticleMeta } from '../components/SEO.astro';
-import '@fontsource-variable/newsreader/wght.css';
-import '@fontsource/noto-serif-sc/600.css';
-import '@fontsource/noto-serif-sc/700.css';
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/geist-mono/wght.css';
 import '../styles/global.css';
 
 interface Props {
   title?: string;
   description?: string;
   image?: string;
+  imageAlt?: string;
   article?: ArticleMeta;
   reading?: boolean;
 }
-const { title, description, image, article, reading = false } = Astro.props;
+const { title, description, image, imageAlt, article, reading = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f5ee" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#131312" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#05070a" />
     <script is:inline>
-      // 在首帧前确定主题，避免闪烁：手动选择优先，否则跟随系统。
+      // 在首帧前确定主题，避免闪烁：手动选择优先，否则默认深色。
       (() => {
         let theme;
         try { theme = localStorage.getItem('theme'); } catch {}
-        const manual = theme === 'light' || theme === 'dark';
-        document.documentElement.dataset.themeMode = manual ? theme : 'auto';
-        if (!manual) {
-          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        }
+        if (theme !== 'light') theme = 'dark';
+        document.documentElement.dataset.themeMode = theme;
         document.documentElement.dataset.theme = theme;
         document.documentElement.classList.add('js');
       })();
     </script>
-    <SEO title={title} description={description} image={image} article={article} />
+    <SEO title={title} description={description} image={image} imageAlt={imageAlt} article={article} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body class:list={[reading && 'reading-page']}>

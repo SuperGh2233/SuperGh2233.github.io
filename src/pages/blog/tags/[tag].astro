@@ -2,6 +2,7 @@
 import type { InferGetStaticPropsType } from 'astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PostArchive from '../../../components/PostArchive.astro';
+import IndexRail from '../../../components/IndexRail.astro';
 import TagCloud from '../../../components/TagCloud.astro';
 import { collectTags, getPublishedPosts, postTags, tagSlug } from '../../../lib/blog';
 
@@ -31,9 +32,9 @@ const { tag, tags, posts } = Astro.props;
   </section>
   <section class="section">
     <div class="container split">
-      <aside class="split-aside" aria-label="按标签浏览">
+      <IndexRail title="按标签浏览">
         <TagCloud tags={tags} current={tag} />
-      </aside>
+      </IndexRail>
       <div class="blog-main">
         <PostArchive posts={posts} />
       </div>

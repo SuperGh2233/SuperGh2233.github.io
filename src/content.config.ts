@@ -38,6 +38,7 @@ const projects = defineCollection({
     heading: z.string().optional(),
     /** 卡片简介 */
     description: z.string(),
+    homeNote: z.string().optional(),
     /** 案例页导语，缺省时使用 description */
     summary: z.string().optional(),
     /** 搜索引擎描述，缺省时使用 description */
@@ -58,6 +59,12 @@ const projects = defineCollection({
     features: z.array(titled).default([]),
     visual: visual(image).optional(),
     proof: z.string().optional(),
+    metric: z.object({
+      label: z.string(),
+      value: z.string(),
+      context: z.string(),
+      anchor: z.string().regex(/^#[^\s#]+$/),
+    }).optional(),
     takeaways: z.array(titled).default([]),
     links: z.array(link).default([]),
   }),

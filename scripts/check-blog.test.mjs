@@ -18,3 +18,19 @@ test('recognizes YAML frontmatter on CRLF input and flags a missing header', () 
   assert.deepEqual(checkBlogMarkdown(doc('## Heading').replaceAll('\n', '\r\n')), []);
   assert.equal(checkBlogMarkdown('## Heading')[0].message, 'missing YAML frontmatter');
 });
+
+const article = (summary, body, draft = false) =>
+  `---\ntitle: Sample\ndescription: ${summary}\ndraft: ${draft}\n---\n${body}`;
+
+test('published summaries cannot end in an unfinished conjunction', () => {
+  assert.deepEqual(checkBlogMarkdown(article('"从来源、证据边界与。"', '正文')).map(e => e.line), [3]);
+  assert.deepEqual(checkBlogMarkdown(article('>-\n  协调缓存驻留与。', '正文')).map(e => e.line), [3]);
+  assert.deepEqual(checkBlogMarkdown(article('这个步骤需要人工参与。', '正文')), []);
+});
+test('review reminders are allowed in drafts or code examples only', () => {
+  const reminder = '{/* 人工核对原始材料，补充个人实验记录后再考虑发布。 */}';
+  assert.deepEqual(checkBlogMarkdown(article('未写完与。', reminder, true)), []);
+  assert.deepEqual(checkBlogMarkdown(article('完整。', reminder)).map(e => e.line), [6]);
+  assert.deepEqual(checkBlogMarkdown(article('完整。', '<!--\n待人工审核\n-->')).map(e => e.line), [7]);
+  assert.deepEqual(checkBlogMarkdown(article('完整。', '~~~mdx\n' + reminder + '\n~~~')), []);
+});

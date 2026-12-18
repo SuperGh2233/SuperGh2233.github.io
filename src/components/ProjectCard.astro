@@ -1,24 +1,25 @@
 ---
 import ProjectVisual from './ProjectVisual.astro';
-import { hasProjectShowcase, projectDetailLabel, projectPresentationHref, type Project } from '../lib/projects';
+import Icon from './Icon.astro';
+import { projectDetailLabel, projectHref, projectDemo, type Project } from '../lib/projects';
 
 interface Props {
   project: Project;
   headingLevel?: 2 | 3;
-  lead?: boolean;
+  anchor?: string;
 }
-const { project, headingLevel = 3, lead = false } = Astro.props;
-const { title, description, status, tags, repo, inProgress, visual, proof } = project.data;
+const { project, headingLevel = 3, anchor } = Astro.props;
+const { title, description, status, tags, repo, inProgress, visual, proof, showcase } = project.data;
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
-const detailHref = projectPresentationHref(project);
+const detailHref = projectHref(project);
 const detailLabel = projectDetailLabel(project);
-const showcase = hasProjectShowcase(project);
+const demo = projectDemo(project);
 ---
-<article class:list={['project-card', lead && 'project-card-lead', lead && visual && 'project-card-split']}>
+<article id={anchor} class:list={['project-card', visual && 'project-card-split']}>
   {visual && <ProjectVisual visual={visual} />}
   <div class="project-card-content">
     <span class:list={['status', inProgress && 'status-blue']}>{status}</span>
-    <Heading>{showcase ? <a href={detailHref}>{title}</a> : title}</Heading>
+    <Heading><a href={detailHref}>{title}</a></Heading>
     <p>{description}</p>
     {proof && <p class="project-proof">{proof}</p>}
     {tags.length > 0 && (
@@ -27,10 +28,14 @@ const showcase = hasProjectShowcase(project);
       </div>
     )}
     <div class="project-actions">
-      <a class={showcase ? 'button button-primary' : 'text-link'} href={detailHref} aria-label={detailLabel + '：' + title}>
-        {detailLabel} <span aria-hidden="true">{project.data.showcase ? '↗' : '→'}</span>
+      <a class="text-link" href={detailHref} aria-label={detailLabel + '：' + title}>
+        {detailLabel} <Icon name="arrow" size={16} />
       </a>
-      {repo && <a class="text-link" href={repo} aria-label={'GitHub 仓库：' + title} target="_blank" rel="noreferrer">GitHub 仓库 <span aria-hidden="true">↗</span></a>}
+      {demo && <a class="text-link demo-link" href={demo.href}>
+        <Icon name="play" size={14} />{demo.label}
+      </a>}
+      {showcase && <a class="text-link" href={showcase}>独立展示页 <Icon name="external" size={14} /></a>}
+      {repo && <a class="text-link" href={repo} aria-label={'GitHub 仓库：' + title} target="_blank" rel="noreferrer">GitHub 仓库 <Icon name="external" size={14} /></a>}
     </div>
   </div>
 </article>

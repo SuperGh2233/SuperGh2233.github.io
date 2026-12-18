@@ -2,6 +2,7 @@
 title: "Agent 的上下文快满了，先压哪一部分？Hao CLI 的五层压缩"
 description: "拆解 Hao CLI 如何用大结果落盘、Snip、Micro-Compact、Context Collapse 和 Auto-Compact 逐级释放上下文，以及摘要之后怎样恢复工作状态。"
 pubDate: 2026-11-29
+updatedDate: 2026-12-16
 tags: ["Agent Runtime", "上下文工程"]
 relatedProject: hao-cli
 draft: false
@@ -108,7 +109,7 @@ Plan 节点和 Team Worker 还能看到自己正在执行的步骤，以及最�
 2. 读取当前的 `pom.xml`，核对断言对应的测试配置。
 3. 确认哪一步还没完成，而不是把测试从头重跑一遍。
 
-摘要保留排查思路，索引保留证据的位置。工具调用和结果的配对关系也要保住，否则摘要读起来再通顺，下一次 API 请求也会因为消息结构不完整而失败。[会话视图的回归测试](https://github.com/SuperGh2233/AgentCli/blob/d9c0db8/src/test/java/com/haocli/agent/AgentConversationLedgerTest.java)
+摘要保留排查思路，索引保留证据的位置。工具调用和结果的配对关系也要保住，否则摘要读起来再通顺，下一次 API 请求也会因为消息结构不完整而失败。[会话视图的回归测试](https://github.com/SuperGh2233/Haocli/blob/d9c0db8/src/test/java/com/haocli/agent/AgentConversationLedgerTest.java)
 
 ## 每一层都能单独关掉
 
@@ -119,6 +120,12 @@ Plan 节点和 Team Worker 还能看到自己正在执行的步骤，以及最�
 ```
 
 `context_compacted` 事件和无界面 JSON 输出里的 `context` 字段，会记录各层触发了几次、处理了多少条、估算省了多少 Token。有了这些，就可以做消融实验：同一批任务，开着跑一遍，关掉某一层再跑一遍，对比结果。
+
+## 固定长对话能压缩多少
+
+[固定长对话测试与复现命令](/projects/hao-cli/#context-evidence)里，项目最初记录的估算值从 32,875 降至 16,211 Token，复跑时降至 16,215 Token。两次都减少约 51%。测试同时检查用户约束、近期工具结果和工具调用配对，未调用模型生成摘要。
+
+这里只量了一次压缩前后对话的大小。要知道完整任务用了多少 Token，还要把每次请求累加起来。[五道任务的开关对照](/blog/haocli-context-ablation/)里，输入总量反而上升了。
 
 ## 还没做到的
 
@@ -133,4 +140,4 @@ Plan 节点和 Team Worker 还能看到自己正在执行的步骤，以及最�
 
 这套设计的核心是一个排序原则：**先动代价最小、可逆性最好的东西**。落盘只是换了个位置，Snip 由模型自己判断，Micro-Compact 趁缓存本来就要过期时清理，Collapse 只影响单次请求，最后才轮到摘要这种不可逆的重写；摘要之后再用一份很小的索引，告诉模型去哪里找回丢掉的细节。
 
-完整的设计说明在仓库的[上下文工程文档](https://github.com/SuperGh2233/AgentCli/blob/main/docs/architecture/CONTEXT-ENGINEERING.md)里。
+完整的设计说明在仓库的[上下文工程文档](https://github.com/SuperGh2233/Haocli/blob/main/docs/architecture/CONTEXT-ENGINEERING.md)里。

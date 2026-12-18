@@ -34,7 +34,7 @@ export default defineConfig({
   ],
   markdown: {
     shikiConfig: {
-      themes: { light: 'github-light', dark: 'github-dark' },
+      themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
       // 输出 color: light-dark(...)，跟随页面 color-scheme 切换
       defaultColor: 'light-dark()',
     },

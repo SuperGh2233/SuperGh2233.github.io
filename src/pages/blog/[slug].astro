@@ -2,6 +2,7 @@
 import type { InferGetStaticPropsType } from 'astro';
 import { getEntry, render } from 'astro:content';
 import ArticleCard from '../../components/ArticleCard.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
 import PostMeta from '../../components/PostMeta.astro';
 import { getPublishedPosts, postHref } from '../../lib/blog';
 import ReadingLayout from '../../layouts/ReadingLayout.astro';
@@ -42,7 +43,7 @@ const project = relatedProject ? await getEntry(relatedProject) : undefined;
   headings={outline}
 >
   <PostMeta slot="meta" post={post} showUpdated />
-  <Content />
+  <Content components={{ pre: CodeBlock }} />
   <Fragment slot="after">
     {project && (
       <section class="article-followup" aria-labelledby="related-project-heading">

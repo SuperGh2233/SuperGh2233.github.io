@@ -3,7 +3,9 @@ import type { MarkdownHeading } from 'astro';
 import ProjectVisual from './ProjectVisual.astro';
 import ProjectContents from './ProjectContents.astro';
 import { getPublishedPosts, postHref } from '../lib/blog';
-import type { Project } from '../lib/projects';
+import { projectDemo, type Project } from '../lib/projects';
+import CaseOverview from './CaseOverview.astro';
+import Icon from './Icon.astro';
 
 interface Props {
   project: Project;
@@ -11,24 +13,35 @@ interface Props {
 }
 
 const { project, headings } = Astro.props;
-const { heading, title, summary, description, status, inProgress, tags, visual, takeaways, meta, repo, site, showcase, links } = project.data;
+const { heading, title, summary, description, status, inProgress, tags, visual, takeaways, meta, repo, site, showcase, links, metric } = project.data;
 const relatedPosts = (await getPublishedPosts()).filter((post) => post.data.relatedProject?.id === project.id);
 const hasResources = meta.length > 0 || links.length > 0 || relatedPosts.length > 0;
-const contents = showcase ? [] : [
-  ...(takeaways.length ? [{ depth: 2, slug: 'showcase-highlights', text: '项目亮点' }] : []),
+const demo = projectDemo(project);
+const label = heading ?? title;
+const subtitle = heading?.startsWith(title + ' · ') ? heading.slice(title.length + 3) : undefined;
+// Keep the two legacy overview anchors working on the shared layout.
+const overview = project.id === 'enterprise-rag'
+  ? { depth: 2, slug: 'case-overview-heading', text: '案例速览' }
+  : { depth: 2, slug: 'showcase-highlights', text: '项目亮点' };
+const contents = [
+  ...(takeaways.length ? [overview] : []),
+  ...(demo?.href.endsWith('#demo') ? [{ depth: 2, slug: 'demo', text: demo.label }] : []),
   ...headings,
   ...(hasResources ? [{ depth: 2, slug: 'showcase-resources-title', text: '项目资料' }] : []),
 ];
 ---
 
-<article class:list={['project-showcase', !showcase && 'project-showcase-editorial']}>
+<article class="project-showcase">
   <section class="showcase-hero" aria-labelledby="showcase-title">
     <div class="container">
       <a class="text-link showcase-back" href="/projects/"><span aria-hidden="true">←</span> 全部项目</a>
       <div class:list={['showcase-intro', visual && 'showcase-with-visual']}>
         <div>
           <p class:list={['status', inProgress && 'status-blue']}>{status}</p>
-          <h1 id="showcase-title">{heading ?? title}</h1>
+          <h1 id="showcase-title">
+            {subtitle ? <>{title}<span class="subtitle">{subtitle}</span></>
+              : label.split(/(?=与)/).map(phrase => <span class="phrase">{phrase}</span>)}
+          </h1>
           <p class="showcase-summary">{summary ?? description}</p>
           {tags.length > 0 && (
             <ul class="showcase-tags" aria-label="项目技术">
@@ -36,10 +49,12 @@ const contents = showcase ? [] : [
             </ul>
           )}
           <div class="showcase-actions">
-            {showcase && <a class="button button-primary" href={showcase}>打开独立展示页 <span aria-hidden="true">↗</span></a>}
-            {site && <a class:list={['button', !showcase && 'button-primary']} href={site} target="_blank" rel="noreferrer">打开线上应用 <span aria-hidden="true">↗</span></a>}
-            <a class:list={['button', !site && !showcase && 'button-primary']} href="#project-details">查看项目细节 <span aria-hidden="true">↓</span></a>
-            {repo && <a class="text-link" href={repo} target="_blank" rel="noreferrer">GitHub 源码 <span aria-hidden="true">↗</span></a>}
+            {demo && <a class="button button-primary" href={demo.href.endsWith('#demo') ? '#demo' : demo.href}><Icon name="play" size={16} />{demo.label}</a>}
+            {metric && <a class="button" href={metric.anchor}>查看评估 <Icon name="down" size={15} /></a>}
+            {site && <a class:list={['button', !demo && 'button-primary']} href={site} target="_blank" rel="noreferrer">打开线上应用 <Icon name="external" size={15} /></a>}
+            {!demo && <a class:list={['button', !site && 'button-primary']} href="#project-details">查看项目细节 <Icon name="down" size={15} /></a>}
+            {repo && <a class="text-link" href={repo} target="_blank" rel="noreferrer">GitHub 源码 <Icon name="external" size={14} /></a>}
+            {showcase && <a class="text-link" href={showcase}>独立展示页 <Icon name="external" size={14} /></a>}
           </div>
         </div>
         {visual && (
@@ -53,16 +68,7 @@ const contents = showcase ? [] : [
 
   <div class="container showcase-content">
     <ProjectContents headings={contents}>
-    {takeaways.length > 0 && (
-      <section aria-labelledby="showcase-highlights">
-        <h2 id="showcase-highlights">项目亮点</h2>
-        <dl class="showcase-highlights">
-          {takeaways.map(({ title, detail }) => (
-            <div><dt>{title}</dt><dd>{detail}</dd></div>
-          ))}
-        </dl>
-      </section>
-    )}
+    {takeaways.length > 0 && <CaseOverview project={project} title={overview.text} id={overview.slug} />}
 
     <section id="project-details" class="showcase-details prose case-body" aria-label="项目细节">
       <slot />
@@ -92,34 +98,34 @@ const contents = showcase ? [] : [
 </article>
 
 <style>
-  .showcase-hero { padding-block: clamp(40px, 6vw, 76px); border-bottom: 1px solid var(--line); }
-  .showcase-back { margin-bottom: clamp(18px, 3vw, 30px); }
-  .showcase-intro { display: grid; align-items: center; gap: clamp(22px, 4vw, 48px); }
-  .showcase-with-visual { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
-  h1 { margin: 16px 0; font-size: clamp(42px, 6vw, 76px); line-height: 1.15; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
-  .showcase-summary { max-width: 38rem; color: var(--ink-soft); font-size: clamp(16px, 1.8vw, 19px); line-height: 1.75; }
+  .showcase-hero { padding-block: clamp(26px, 3.5vw, 46px) clamp(36px, 4.8vw, 64px); border-bottom: 1px solid var(--line); background: linear-gradient(165deg, var(--page) 40%, var(--surface-soft)); }
+  .showcase-back { margin-bottom: 26px; color: var(--muted); }
+  .showcase-back:hover { color: var(--accent); }
+  .showcase-intro { display: grid; align-items: center; gap: clamp(26px, 4vw, 54px); }
+  .showcase-with-visual { grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr); }
+  h1 { margin: 12px 0 16px; font-size: clamp(36px, 3.9vw, 54px); line-height: 1.2; letter-spacing: -.04em; font-weight: 700; }
+  .subtitle { display: block; margin-top: 8px; color: var(--accent); font-size: .54em; letter-spacing: -.025em; line-height: 1.35; }
+  .phrase { display: inline-block; max-width: 100%; }
+  .showcase-summary { max-width: 38rem; color: var(--body); font-size: 16px; line-height: 1.85; }
   .showcase-tags, .showcase-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .showcase-tags { margin-top: 16px; }
-  .showcase-actions { gap: 10px 14px; margin-top: 24px; }
-  .showcase-intro :global(.project-visual-photo) { border: 1px solid var(--line); box-shadow: 0 36px 60px -28px var(--shadow); }
-  .showcase-content { padding-block: 64px 0; }
-  .showcase-content section + section { margin-top: clamp(36px, 6vw, 72px); }
-  .showcase-content section > h2 { margin-bottom: 8px; font-size: clamp(28px, 3.4vw, 38px); font-weight: 700; }
-  .project-showcase-editorial .showcase-hero { background: var(--surface-soft); }
-  .project-showcase-editorial .showcase-visual { min-width: 0; padding: clamp(10px, 2vw, 18px); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
-  .project-showcase-editorial .showcase-visual :global(.project-visual-photo) { box-shadow: none; }
-  .showcase-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
-  .showcase-highlights > div { padding: 24px 26px; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--surface); }
-  dt { margin-bottom: 4px; font-weight: 700; }
-  dd { color: var(--ink-soft); }
-  .showcase-details { scroll-margin-top: 110px; }
-  .showcase-resources { padding-top: 20px; border-top: 1px solid var(--line); }
+  .showcase-tags { margin-top: 18px; }
+  .showcase-actions { gap: 12px 16px; margin-top: 24px; }
+  .showcase-actions .text-link { padding-block: 6px; }
+  .showcase-visual { min-width: 0; }
+  .showcase-intro :global(.project-visual-photo) { border: 1px solid var(--line); box-shadow: 0 24px 46px -23px var(--shadow); }
+  .showcase-content { padding-block: 48px 0; }
+  .showcase-content section + section { margin-top: clamp(36px, 5vw, 64px); }
+  .showcase-content section > h2 { margin-bottom: 8px; font-size: clamp(25px, 3vw, 30px); font-weight: 700; }
+  dt { margin-bottom: 4px; font-weight: 650; }
+  dd { color: var(--body); }
+  .showcase-resources { padding-top: 24px; border-top: 1px solid var(--line); }
   .showcase-meta { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 10px; font-size: 14px; }
   .showcase-links { display: grid; gap: 7px; margin-top: 18px; color: var(--accent); }
   .showcase-links a { text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 760px) {
-    .showcase-with-visual, .showcase-highlights { grid-template-columns: minmax(0, 1fr); }
+    .showcase-with-visual { grid-template-columns: minmax(0, 1fr); }
     .showcase-content { padding-top: 26px; }
-    .showcase-details { scroll-margin-top: 145px; }
+    h1 { font-size: clamp(32px, 8.8vw, 42px); }
+    .showcase-actions .button { padding-inline: 14px; }
   }
 </style>
