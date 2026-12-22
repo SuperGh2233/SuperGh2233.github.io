@@ -2,7 +2,8 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SEO, { type ArticleMeta } from '../components/SEO.astro';
-import '@fontsource-variable/geist/wght.css';
+import displayFont from '@display-font/core.woff2?url';
+import '@display-font/index.css';
 import '@fontsource-variable/geist-mono/wght.css';
 import '../styles/global.css';
 
@@ -12,37 +13,38 @@ interface Props {
   image?: string;
   imageAlt?: string;
   article?: ArticleMeta;
-  reading?: boolean;
+  /** 跳转链接的落点，阅读页跳到文章开头 */
+  skipTo?: string;
 }
-const { title, description, image, imageAlt, article, reading = false } = Astro.props;
+const { title, description, image, imageAlt, article, skipTo = '#main' } = Astro.props;
 ---
 <!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#05070a" />
+    <meta name="theme-color" content="#e6ede7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121e18" media="(prefers-color-scheme: dark)" />
     <script is:inline>
-      // 在首帧前确定主题，避免闪烁：手动选择优先，否则默认深色。
+      // 首帧前确定主题，避免闪烁：手动选过就用选过的，否则跟随系统。
       (() => {
         let theme;
         try { theme = localStorage.getItem('theme'); } catch {}
-        if (theme !== 'light') theme = 'dark';
-        document.documentElement.dataset.themeMode = theme;
+        if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;
         document.documentElement.classList.add('js');
       })();
     </script>
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
     <SEO title={title} description={description} image={image} imageAlt={imageAlt} article={article} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
-  <body class:list={[reading && 'reading-page']}>
-    <a class="skip-link" href={reading ? '#reading-overview' : '#main'}>跳到正文</a>
+  <body>
+    <a class="skip-link" href={skipTo}>跳到正文</a>
     <Header />
     <main id="main">
       <slot />
     </main>
     <Footer />
-    <script>import '../scripts/fx.ts';</script>
   </body>
 </html>

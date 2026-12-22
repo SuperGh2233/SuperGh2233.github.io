@@ -1,18 +1,52 @@
 ---
-import PostMeta from './PostMeta.astro';
-import { postHref, type Post } from '../lib/blog';
+import Phrases from './Phrases.astro';
+import { isoDate, postHref, postTopic, readingMinutes, topicHref, type Post } from '../lib/blog';
 
+/** 文章列表的一行。整行可点，主题链接单独可点。默认是归档行：已按年份分组，日期打头，只写月和日。 */
 interface Props {
   post: Post;
-  headingLevel?: 2 | 3;
+  /** 精选和相关文章用的短行：标题打头，不放摘要，日期写全放在右边 */
+  compact?: boolean;
+  /** 主题页里每篇都是同一个主题，不用再写 */
+  showTopic?: boolean;
 }
-
-const { post, headingLevel = 3 } = Astro.props;
-const Heading = headingLevel === 2 ? 'h2' : 'h3';
-const { title, description } = post.data;
+const { post, compact = false, showTopic = true } = Astro.props;
+const { title, description, pubDate, draft } = post.data;
+const topic = postTopic(post);
+const date = isoDate(pubDate).replaceAll('-', '.');
 ---
-<article class="article-card">
-  <PostMeta post={post} />
-  <Heading><a href={postHref(post)}>{title}</a></Heading>
-  <p>{description}</p>
+<article class:list={['article-card', compact && 'compact']}>
+  {!compact && <time datetime={isoDate(pubDate)}>{date.slice(5)}</time>}
+  <div>
+    <h3 class="voice"><a href={postHref(post)}><Phrases text={title} /></a></h3>
+    {!compact && <p>{description}</p>}
+  </div>
+  {(draft || showTopic) && (
+    <p class="aside">
+      {draft && <span class="draft">草稿</span>}
+      {showTopic && <a href={topicHref(topic)}>{topic.label}</a>}
+    </p>
+  )}
+  {compact ? <time class="end" datetime={isoDate(pubDate)}>{date}</time> : <p class="end">{readingMinutes(post.body)} 分钟</p>}
 </article>
+
+<style>
+  .article-card { position: relative; display: grid; grid-template-columns: 3.2em minmax(0, 1fr) 7em 3.6em; align-items: baseline; gap: 4px clamp(14px, 2.2vw, 32px); padding-block: 18px; border-top: 1px solid var(--line); }
+  .compact { grid-template-columns: minmax(0, 1fr) 7em 5.4em; }
+  time, .aside, .end { color: var(--muted); font-size: 14.5px; line-height: 1.7; font-variant-numeric: tabular-nums; }
+  h3 { font-size: clamp(20px, 1.75vw, 24px); font-weight: 400; line-height: 1.5; }
+  h3 a { transition: color .2s ease; }
+  h3 a::after { content: ''; position: absolute; inset: 0; }
+  .article-card:hover h3 a { color: var(--accent); }
+  div p { max-width: 44em; margin-top: 6px; padding-bottom: 4px; font-size: 15px; line-height: 1.8; text-wrap: pretty; }
+  .aside a { position: relative; z-index: 1; transition: color .2s ease; }
+  .aside a:hover { color: var(--accent); }
+  .end { grid-column: -2; text-align: end; }
+  .draft { margin-inline-end: 6px; color: var(--gap); }
+  @media (max-width: 760px) {
+    .article-card { grid-template-columns: auto auto 1fr; column-gap: 14px; }
+    div { grid-column: 1 / -1; }
+    .article-card:not(.compact) div { grid-row: 2; }
+    .end { grid-column: auto; text-align: start; }
+  }
+</style>

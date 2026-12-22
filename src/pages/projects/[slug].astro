@@ -2,8 +2,8 @@
 import type { InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import CodeBlock from '../../components/CodeBlock.astro';
 import ProjectShowcase from '../../components/ProjectShowcase.astro';
+import { mdxComponents } from '../../lib/mdx';
 import { getProjects, hasProjectShowcase } from '../../lib/projects';
 
 export async function getStaticPaths() {
@@ -25,6 +25,6 @@ const { title, heading, description, seoDescription, visual } = project.data;
   imageAlt={visual?.type === 'image' ? visual.alt : undefined}
 >
   <ProjectShowcase project={project} headings={sections}>
-    <Content components={{ pre: CodeBlock }} />
+    <Content components={mdxComponents} />
   </ProjectShowcase>
 </BaseLayout>

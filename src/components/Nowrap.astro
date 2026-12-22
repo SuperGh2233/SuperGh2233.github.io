@@ -1,0 +1,9 @@
+---
+/** Chrome 会在“Top-1”“GPT-5”的连字符后面换行，把这类名称包成一个整体 */
+interface Props { text: string }
+const parts = Astro.props.text.split(/([A-Za-z]+-\d[\w.]*)/);
+---
+{parts.map((part, i) => i % 2 ? <span>{part}</span> : part)}
+<style>
+  span { white-space: nowrap; }
+</style>

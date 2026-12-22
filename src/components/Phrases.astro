@@ -1,0 +1,19 @@
+---
+import Nowrap from './Nowrap.astro';
+import { clauses, phrases } from '../lib/phrases';
+
+/** 大号标题先在句读处换行，再按词断行，不会把“为什么”拆到两行。构建时算好，不影响复制和搜索。 */
+interface Props {
+  text: string;
+  /** 段落用：一行尽量排满，只保证不拆词 */
+  flow?: boolean;
+}
+const { text, flow } = Astro.props;
+const groups = flow ? [phrases(text)] : clauses(text);
+---
+<span class="phrases">{groups.map((parts) => <span>{parts.map((part, i) => <>{i > 0 && <wbr />}<Nowrap text={part} /></>)}</span>)}</span>
+
+<style>
+  .phrases { word-break: keep-all; overflow-wrap: anywhere; }
+  .phrases > span:not(:only-child) { display: inline-block; }
+</style>

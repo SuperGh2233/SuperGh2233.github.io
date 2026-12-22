@@ -1,0 +1,10 @@
+---
+import Phrases from './Phrases.astro';
+import { phrases } from '../lib/phrases';
+
+/** MDX 正文的二级标题，断行规则和大标题一样。里面有标签时只按词断行，标签和字符实体原样保留。 */
+const html = await Astro.slots.render('default');
+const plain = !/[<&]/.test(html);
+const marked = html.split(/(<[^>]*>|&[^;\s]+;)/).map((part, i) => (i % 2 ? part : phrases(part).join('<wbr>'))).join('');
+---
+{plain ? <h2 {...Astro.props}><Phrases text={html} /></h2> : <h2 {...Astro.props} set:html={marked} />}

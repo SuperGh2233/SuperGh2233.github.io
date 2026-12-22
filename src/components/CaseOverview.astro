@@ -4,7 +4,7 @@ import type { Project } from '../lib/projects';
 interface Props { project: Project; id: string; title: string }
 const { project, id, title } = Astro.props;
 ---
-<section aria-labelledby={id}>
+<section class="wide" aria-labelledby={id}>
   <h2 id={id}>{title}</h2>
   <dl>
     {project.data.takeaways.map(({ title, detail }) => (
@@ -14,12 +14,7 @@ const { project, id, title } = Astro.props;
 </section>
 
 <style>
-  h2 { font-size: 25px; font-weight: 680; line-height: 1.4; }
-  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin: 20px 0 32px; }
-  dl > div { border-inline-start: 2px solid var(--accent-line); padding-left: 16px; }
-  dt { font-weight: 650; margin-bottom: 6px; }
-  dd { color: var(--body); font-size: 15px; line-height: 1.8; }
-  @media (max-width: 760px) {
-    dl { grid-template-columns: minmax(0,1fr); gap: 15px; }
-  }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 28px clamp(28px, 4vw, 56px); margin-top: 24px; }
+  dt { color: var(--ink); font-size: 17px; font-weight: 600; }
+  dd { margin-top: 6px; font-size: 16px; line-height: 1.85; text-wrap: pretty; }
 </style>

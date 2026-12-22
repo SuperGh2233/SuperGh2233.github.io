@@ -2,6 +2,7 @@ import { copyFile, mkdir } from 'node:fs/promises';
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
+import displayFont from './scripts/display-font.mjs';
 
 const legacyScreenshots = [
   'haocli-terminal.jpg',
@@ -16,6 +17,7 @@ export default defineConfig({
   site: 'https://supergh2233.github.io',
   trailingSlash: 'always',
   integrations: [
+    displayFont(),
     mdx(),
     sitemap(),
     {
@@ -33,10 +35,7 @@ export default defineConfig({
     },
   ],
   markdown: {
-    shikiConfig: {
-      themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
-      // 输出 color: light-dark(...)，跟随页面 color-scheme 切换
-      defaultColor: 'light-dark()',
-    },
+    // 代码颜色用 --astro-code-* 变量，和页面其余颜色一起定义在 src/styles/global.css
+    shikiConfig: { theme: 'css-variables' },
   },
 });

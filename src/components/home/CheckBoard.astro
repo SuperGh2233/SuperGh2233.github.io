@@ -1,0 +1,161 @@
+---
+import Icon from '../Icon.astro';
+import Phrases from '../Phrases.astro';
+
+interface Props { href: string }
+const { href } = Astro.props;
+
+// 首屏核对图：同一个写文件请求，在两种权限下，返回的说法和磁盘上的事实对不对得上。
+// 内容来自 Hao CLI 的 SDK 测试 HaoRuntimeExampleTest，模型回复按测试预设，页面不执行命令。
+const modes = [
+  {
+    id: 'read', label: '默认只读',
+    tool: ['拒绝写入', 'DENIED'], claim: ['运行状态', 'COMPLETED'], fact: 'x.txt 不存在',
+    verdict: '状态是已完成，文件却不存在',
+  },
+  {
+    id: 'edit', label: '允许编辑',
+    tool: ['允许写入', 'EDIT'], claim: ['模型回复', '“写好了”'], fact: '读回 x.txt，内容为 hi',
+    verdict: '回复和文件对得上',
+  },
+];
+---
+<section class="board" aria-labelledby="board-title">
+  <div class="container">
+    <h2 id="board-title" class="sr-only">写入权限测试回放</h2>
+    <div class="runs" aria-live="polite">
+      {modes.map(({ id, tool, claim, fact, verdict }) => (
+        <div class:list={['run', id]}>
+          <dl>
+            <div class="ask"><dt>请求</dt><dd class="voice">把 hi 写入 x.txt</dd></div>
+            <div class="tool">
+              <dt>权限检查</dt><dd>{tool[0]} <span>{tool[1]}</span></dd>
+              {id === 'read' && (
+                <dd class="fork" aria-hidden="true">
+                  <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="said" d="M0 0V100" /><path d="M0 0L50 80V100" /></svg>
+                </dd>
+              )}
+            </div>
+            <div class="claim"><dt>{claim[0]}</dt><dd>{claim[1]}</dd></div>
+            <div class="fact"><dt>磁盘核对</dt><dd>{fact}</dd></div>
+          </dl>
+          <p class="verdict voice">{verdict}</p>
+          {/* 实线是记录下来的事实，虚线是返回的说法 */}
+          <div class="across" aria-hidden="true">
+            {id === 'read' && <><i></i><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0L100 100" /></svg></>}
+          </div>
+        </div>
+      ))}
+    </div>
+    <div class="about">
+      <fieldset aria-label="切换测试权限">
+        {modes.map(({ id, label }, i) => (
+          <label><input type="radio" name="board-mode" value={id} checked={i === 0} /><span>{label}</span></label>
+        ))}
+      </fieldset>
+      <p><Phrases text="同一个写文件请求，在两种权限下分别发生了什么，最后都回到磁盘核对。模型回复按测试预设。" flow /></p>
+      <a class="text-link" href={href + '#demo'}>测试回放 <Icon name="arrow" size={16} /></a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .board {
+    --drop: clamp(112px, 8.6vw, 140px); --foot: 66px; --line-ink: var(--panel-ink);
+    padding-block: clamp(32px, 2.8vw, 46px) clamp(26px, 2.3vw, 36px); background: var(--panel); color: var(--panel-ink);
+  }
+  .container { display: grid; }
+  .runs, .about { grid-area: 1 / 1; }
+  .run { position: relative; isolation: isolate; display: none; }
+  .board:has([value='read']:checked) .read, .board:has([value='edit']:checked) .edit { display: block; }
+  .edit { --line-ink: var(--panel-accent); }
+
+  dl { display: grid; grid-template-columns: 36fr 33fr 31fr; grid-template-rows: auto var(--drop) var(--foot); }
+  dl > div { position: relative; }
+  .ask, .tool, .claim { grid-row: 1; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 18px; }
+  .fact { grid-area: 3 / 3; padding-top: 16px; }
+  .edit .fact { grid-row: 2; }
+  dt { color: var(--panel-muted); font-size: 14px; line-height: 1.7; }
+  dd { font-size: 20px; font-weight: 500; line-height: 1.5; }
+  .ask dd { font-size: clamp(27px, 2.75vw, 38px); font-weight: 400; line-height: 1.3; }
+  .tool span { margin-inline-start: 6px; }
+  .claim dd, .fact dd { font-size: clamp(20px, 1.8vw, 25px); }
+
+  dl > div::after { content: ''; position: absolute; z-index: 1; left: 0; bottom: -6px; width: 12px; height: 12px; border: 2px solid var(--line-ink); border-radius: 50%; background: var(--line-ink); }
+  .read .tool::after { border-color: var(--panel-gap); background: var(--panel-gap); }
+  .read .claim::after { border-color: var(--panel-muted); background: var(--panel); }
+  .fact::after { top: -6px; }
+  .edit .fact::after { display: none; }
+
+  svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--line-ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  path { vector-effect: non-scaling-stroke; }
+  .said { stroke: var(--panel-muted); stroke-dasharray: 1 8; stroke-width: 2.5; }
+  .across { position: absolute; z-index: -1; left: 6px; right: 0; bottom: var(--foot); height: var(--drop); }
+  .across::before, .across::after { content: ''; position: absolute; height: 2px; background: var(--line-ink); transform-origin: 0 50%; }
+  .across::before { left: 0; top: -1px; width: 36%; }
+  .across::after { left: 47%; right: 0; bottom: -1px; }
+  .across svg { position: absolute; left: 36%; width: 11%; transform-origin: 0 0; }
+  .across i { position: absolute; left: 36%; right: 0; top: -1.5px; height: 3px; background: radial-gradient(circle at 1.5px 50%, var(--panel-muted) 1.2px, transparent 1.6px) 0 0 / 9px 3px repeat-x; }
+  .edit .across::before { width: 100%; }
+  .edit .across::after { display: none; }
+  .fork { display: none; }
+
+  /* 两条线之间的落差，用一根朱色的线量出来 */
+  .verdict { position: absolute; left: 69%; right: 0; bottom: var(--foot); display: flex; align-items: center; height: var(--drop); font-size: clamp(20px, 1.75vw, 25px); line-height: 1.45; text-wrap: balance; }
+  .read .verdict { padding-inline-start: 30px; color: var(--panel-gap); }
+  .read .verdict::before { content: ''; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: currentColor; transform-origin: 0 0; }
+  .edit .verdict { bottom: 0; height: var(--foot); color: var(--panel-accent); }
+
+  .about { align-self: end; width: 31%; }
+  fieldset { display: inline-flex; padding: 3px; border: 1px solid var(--panel-line); border-radius: 99px; }
+  label { position: relative; cursor: pointer; }
+  input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  label span { display: block; padding: 5px 16px; border-radius: 99px; color: var(--panel-muted); font-size: 14px; font-weight: 500; line-height: 1.7; transition: background .2s ease, color .2s ease; }
+  label:hover span { color: var(--panel-ink); }
+  label :checked + span { background: var(--panel-ink); color: #16281f; }
+  :focus-visible + span { outline: 2px solid var(--panel-accent); outline-offset: 3px; }
+  .about p { margin-top: 16px; color: var(--panel-muted); font-size: 14px; line-height: 1.75; text-wrap: pretty; }
+  .text-link { margin-top: 8px; color: var(--panel-ink); font-size: 14.5px; }
+  .text-link:hover { color: var(--panel-accent); }
+
+  /* 说法一下子就有，事实一段一段画出来，最后量落差 */
+  @keyframes appear { from { opacity: 0; } }
+  @keyframes extend { from { transform: scale(var(--from, 0, 1)); } }
+  .across::before { animation: extend .45s cubic-bezier(.5, 0, .8, .6) both; }
+  .across svg { --from: 0, 0; animation: extend .25s linear .45s both; }
+  .across::after { animation: extend .5s cubic-bezier(.2, .5, .3, 1) .7s both; }
+  .edit .across::before { animation-duration: 1s; animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
+  .tool { animation: appear .4s ease .35s both; }
+  .across i, .claim { animation: appear .4s ease .5s both; }
+  .fact { animation: appear .4s ease .85s both; }
+  .verdict { animation: appear .5s ease 1.15s both; }
+  .read .verdict::before { --from: 1, 0; animation: extend .5s var(--ease) 1.15s both; }
+
+  @media (max-width: 1100px) {
+    .board { --drop: 148px; }
+    .about { width: 33%; }
+    .ask dd { font-size: 25px; }
+  }
+  /* 窄屏把整张图转 90°，两条线往下走 */
+  @media (max-width: 760px) {
+    .board { padding-block: 38px 36px; }
+    .runs, .about { grid-area: auto; }
+    .about { width: auto; margin-top: 30px; }
+    .across { display: none; }
+    .run { padding-inline-start: 6px; }
+    dl { grid-template: none / 1fr 1fr; }
+    dl > div { padding: 0 0 24px 24px; }
+    dl > :is(.ask, .tool, .claim, .fact) { grid-area: auto; display: block; }
+    dl > :is(.ask, .tool), .edit dl > :is(.claim, .fact) { grid-column: 1 / -1; }
+    .ask dd { font-size: 29px; }
+    .read :is(.tool, .claim, .fact) { padding-bottom: 0; }
+    dl > div::after, .edit dl > .fact::after { display: block; inset: 6px auto auto -6px; }
+    .ask::before, .tool::before, .edit .claim::before { content: ''; position: absolute; left: -1px; top: 12px; bottom: -12px; width: 2px; background: var(--line-ink); }
+    .read .tool::before { bottom: 60px; }
+    .fork { display: block; height: 60px; margin: 12px 0 0 -24px; }
+    .run .verdict { position: relative; inset: auto; height: auto; font-size: 21px; }
+    .read .verdict { margin-top: 22px; padding: 16px 0 0; }
+    .read .verdict::before { inset: 0 50% auto 0; --from: 0, 1; width: auto; height: 2px; }
+    .edit .verdict { padding-inline-start: 24px; }
+  }
+</style>

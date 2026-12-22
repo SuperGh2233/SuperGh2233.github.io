@@ -2,10 +2,12 @@
 import type { InferGetStaticPropsType } from 'astro';
 import { getEntry, render } from 'astro:content';
 import ArticleCard from '../../components/ArticleCard.astro';
-import CodeBlock from '../../components/CodeBlock.astro';
+import Icon from '../../components/Icon.astro';
+import Phrases from '../../components/Phrases.astro';
 import PostMeta from '../../components/PostMeta.astro';
-import { getPublishedPosts, postHref, postTopic } from '../../lib/blog';
+import { getPublishedPosts, postHref, postTopic, readingMinutes, sectionTimes } from '../../lib/blog';
 import ReadingLayout from '../../layouts/ReadingLayout.astro';
+import { mdxComponents } from '../../lib/mdx';
 import { projectHref } from '../../lib/projects';
 
 export async function getStaticPaths() {
@@ -32,69 +34,73 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { post, relatedPosts, newer, older } = Astro.props;
 const { Content, headings } = await render(post);
 const { title, description, pubDate, updatedDate, relatedProject } = post.data;
-const outline = headings.filter(({ depth }) => depth === 2 || depth === 3);
 const project = relatedProject ? await getEntry(relatedProject) : undefined;
+
+const chapters = headings.filter(({ depth }) => depth === 2);
+const times = sectionTimes(post.body);
+const timed = times.length === chapters.length + 1;
+const sections = [{ slug: 'reading-overview', text: '概览' }, ...chapters]
+  .map(({ slug, text }, i) => ({ slug, text, minutes: timed ? times[i] : undefined }));
 ---
 <ReadingLayout
   title={title}
   description={description}
-  intro={description}
   article={{ publishedTime: pubDate, modifiedTime: updatedDate, tags: [postTopic(post).label] }}
-  headings={outline}
+  sections={sections}
+  minutes={readingMinutes(post.body)}
 >
+  <a slot="before" class="text-link" href="/blog/"><Icon name="back" size={16} /> 全部文章</a>
   <PostMeta slot="meta" post={post} showUpdated />
-  <Content components={{ pre: CodeBlock }} />
+  <Content components={mdxComponents} />
   <Fragment slot="after">
     {project && (
-      <section class="article-followup" aria-labelledby="related-project-heading">
+      <section class="project plate" aria-labelledby="related-project-heading">
         <h2 id="related-project-heading">关联项目</h2>
-        <p>{project.data.title}</p>
-        <div class="article-project-links">
-          <a class="text-link" href={projectHref(project)}>查看案例 <span aria-hidden="true">→</span></a>
+        <p class="voice">{project.data.title}</p>
+        <div class="actions">
+          <a class="text-link" href={projectHref(project)}>查看案例 <Icon name="arrow" size={16} /></a>
           {project.data.repo && (
-            <a class="text-link" href={project.data.repo} target="_blank" rel="noreferrer">查看源码 <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href={project.data.repo} target="_blank" rel="noreferrer">查看源码 <Icon name="external" size={15} /></a>
           )}
         </div>
       </section>
     )}
 
     {(newer || older) && (
-      <nav class="post-pager" aria-label="上一篇和下一篇">
+      <nav class="pager" aria-label="上一篇和下一篇">
         {older ? (
-          <a href={postHref(older)} rel="prev"><span>上一篇</span>{older.data.title}</a>
+          <a href={postHref(older)} rel="prev"><span><Icon name="back" size={15} /> 上一篇</span><strong class="voice"><Phrases text={older.data.title} /></strong></a>
         ) : <span />}
         {newer && (
-          <a href={postHref(newer)} rel="next"><span>下一篇</span>{newer.data.title}</a>
+          <a href={postHref(newer)} rel="next"><span>下一篇 <Icon name="arrow" size={15} /></span><strong class="voice"><Phrases text={newer.data.title} /></strong></a>
         )}
       </nav>
     )}
 
     {relatedPosts.length > 0 && (
-      <section class="article-followup" aria-labelledby="related-posts-heading">
+      <section class="more" aria-labelledby="related-posts-heading">
         <h2 id="related-posts-heading">继续阅读</h2>
-        <div class="article-list">
-          {relatedPosts.map((relatedPost) => <ArticleCard post={relatedPost} />)}
-        </div>
+        <div>{relatedPosts.map((relatedPost) => <ArticleCard post={relatedPost} compact />)}</div>
       </section>
     )}
   </Fragment>
 </ReadingLayout>
 
 <style>
-  .article-followup { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line); }
-  .article-followup h2 { margin-bottom: 12px; font-size: 20px; font-weight: 700; }
-  .article-followup p { font-weight: 600; }
-  .article-project-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
-  .post-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 36px; }
-  .post-pager a {
-    display: grid; gap: 4px; padding: 14px 16px;
-    border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
-    font-weight: 600; line-height: 1.5;
-  }
-  .post-pager a[rel="next"] { text-align: end; grid-column: 2; }
-  .post-pager span { color: var(--muted); font-size: 12px; font-weight: 500; }
-  @media (max-width: 560px) {
-    .post-pager { grid-template-columns: 1fr; }
-    .post-pager a[rel="next"] { grid-column: auto; }
+  .project { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 32px; padding: clamp(22px, 2.6vw, 34px) clamp(20px, 3vw, 40px); }
+  .project h2 { color: var(--muted); font: 400 14.5px/1.7 var(--sans); }
+  .project p { flex: 1 1 16em; color: var(--ink); font-size: clamp(22px, 2vw, 28px); line-height: 1.4; }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 28px clamp(32px, 6vw, 88px); padding-block: clamp(44px, 5vw, 72px); }
+  .pager a { display: block; transition: color .2s ease; }
+  .pager span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14.5px; }
+  .pager strong { display: block; margin-top: 8px; color: var(--ink); font-size: clamp(20px, 1.9vw, 26px); font-weight: 400; line-height: 1.5; transition: color .2s ease; }
+  .pager a:hover strong { color: var(--accent); }
+  .pager a[rel='next'] { grid-column: 2; text-align: end; }
+  .more h2 { margin-bottom: 20px; font-size: clamp(27px, 2.7vw, 34px); }
+  .more div { border-bottom: 1px solid var(--line); }
+  @media (max-width: 640px) {
+    .pager { grid-template-columns: minmax(0, 1fr); }
+    .pager > span { display: none; }
+    .pager a[rel='next'] { grid-column: auto; }
   }
 </style>

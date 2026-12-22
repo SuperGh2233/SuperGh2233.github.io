@@ -1,22 +1,38 @@
 ---
-import profile from '../profile.json';
 import Icon from './Icon.astro';
+import Phrases from './Phrases.astro';
+import profile from '../profile.json';
 const year = new Date().getFullYear();
 ---
 <footer class="site-footer">
   <div class="container">
-    <div class="footer-top">
-      <p class="footer-statement">{profile.jobFocus}</p>
-      <a class="button" href="/about/#contact"><Icon name="chat" /> 联系我</a>
+    <p class="focus voice"><Phrases text={profile.jobFocus} /></p>
+    <div class="reach">
+      <a class="button" href="/about/#contact">联系我 <Icon name="arrow" size={16} /></a>
+      <a class="mail" href={'mailto:' + profile.email}>{profile.email}</a>
     </div>
-    <div class="footer-inner">
+    <div class="base">
       <span>© {year} {profile.name} · 技术博客与项目</span>
-      <div class="footer-links">
-        <a href={"mailto:" + profile.email}>{profile.email}</a>
-        <a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub ↗</a>
-        <a href="/rss.xml">RSS</a>
-        <a href="/about/">关于我</a>
-      </div>
+      <a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub</a>
+      <a href="/rss.xml">RSS</a>
+      <a href="/about/">关于我</a>
     </div>
   </div>
 </footer>
+
+<style>
+  .site-footer { margin-top: clamp(96px, 12vw, 176px); background: var(--panel); color: var(--panel-ink); }
+  .container { padding-block: clamp(56px, 7vw, 104px) 30px; }
+  .focus { max-width: 24em; font-size: clamp(26px, 3.4vw, 46px); line-height: 1.5; text-wrap: balance; }
+  .reach { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: clamp(28px, 3.4vw, 44px); }
+  .button { border-color: var(--panel-ink); background: var(--panel-ink); color: #16281f; }
+  .button:hover { border-color: var(--panel-accent); background: var(--panel-accent); }
+  .mail { font-size: 18px; }
+  .mail, .base a { text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: 6px; transition: text-decoration-color .2s ease, color .2s ease; }
+  .mail { text-decoration-color: var(--panel-line); }
+  .mail:hover, .base a:hover { color: var(--panel-accent); text-decoration-color: currentColor; }
+  .base { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: clamp(56px, 7vw, 104px); color: var(--panel-muted); font-size: 14px; }
+  .base span { margin-inline-end: auto; }
+  .site-footer :global(:focus-visible) { outline-color: var(--panel-accent); }
+  @media (max-width: 600px) { .base span { width: 100%; } }
+</style>

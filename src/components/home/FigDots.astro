@@ -1,0 +1,31 @@
+---
+import { review } from '../../lib/figures';
+const { papers, perDot, columns, share } = review;
+const rows = papers / perDot / columns;
+const flagged = columns * share;
+const step = 10;
+const number = new Intl.NumberFormat('zh-CN');
+---
+<figure class="plate">
+  <svg viewBox={`0 0 ${columns * step} ${rows * step}`} role="img" aria-label={`${number.format(papers)} 篇论文，约 ${share * 100}% 交给人工复核`}>
+    <defs>
+      <pattern id="paper" width={step} height={step} patternUnits="userSpaceOnUse"><circle class="paper" cx="5" cy="5" r="2.6" /></pattern>
+      <pattern id="paper-review" width={step} height={step} patternUnits="userSpaceOnUse"><circle class="review" cx="5" cy="5" r="3.4" /></pattern>
+    </defs>
+    <rect width={(columns - flagged) * step} height={rows * step} fill="url(#paper)" />
+    <rect x={(columns - flagged) * step} width={flagged * step} height={rows * step} fill="url(#paper-review)" />
+  </svg>
+  <figcaption>
+    <span>{number.format(papers)} 篇人工核验过的论文，每点 {perDot} 篇</span>
+    <span class="flag">约 {share * 100}% 交给人核对</span>
+  </figcaption>
+</figure>
+
+<style>
+  figure { display: flex; flex-direction: column; justify-content: space-between; gap: 22px; padding: clamp(22px, 3vw, 40px) clamp(18px, 2.8vw, 40px); }
+  svg { width: 100%; height: auto; }
+  .paper { fill: var(--line-strong); }
+  .review { fill: var(--gap); }
+  figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; font-size: 14px; line-height: 1.7; }
+  .flag { color: var(--gap); font-weight: 500; }
+</style>

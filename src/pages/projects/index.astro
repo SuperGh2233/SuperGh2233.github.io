@@ -1,42 +1,19 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Phrases from '../../components/Phrases.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-import IndexRail from '../../components/IndexRail.astro';
 import { getProjects } from '../../lib/projects';
 
 const projects = await getProjects();
-const leadProject = projects.find((project) => project.data.spotlight) ?? projects[0];
-const ordered = leadProject ? [leadProject, ...projects.filter(p => p !== leadProject)] : [];
+const lead = projects.find((project) => project.data.spotlight) ?? projects[0];
+const ordered = lead ? [lead, ...projects.filter((project) => project !== lead)] : [];
 ---
 <BaseLayout title="项目作品" description="郭昊的 AI Agent、RAG、企业应用与个人产品项目作品集。">
-  <section class="page-hero">
-    <div class="container">
+  <div class="container">
+    <header class="page-head">
       <h1>项目作品</h1>
-      <p>从终端编码助手到财税业务应用，看看这些项目怎么运行、怎么验证。</p>
-    </div>
-  </section>
-  <section class="section">
-    <div class="container project-index">
-      <IndexRail title={'项目索引 · ' + ordered.length} track>
-        <nav aria-label="快速定位项目">
-          {ordered.map(({ id, data }, i) => (
-            <a href={'#' + id}><span>{String(i + 1).padStart(2, '0')}</span>{data.title}</a>
-          ))}
-        </nav>
-      </IndexRail>
-      <div class="project-grid">
-        {ordered.map(project => <ProjectCard project={project} headingLevel={2} anchor={project.id} />)}
-      </div>
-    </div>
-  </section>
+      <p><Phrases text="从终端编码助手到财税业务应用，看看这些项目怎么运行、怎么验证。" /></p>
+    </header>
+    {ordered.map((project) => <ProjectCard project={project} />)}
+  </div>
 </BaseLayout>
-
-<style>
-  .project-index { display: grid; align-items: start; gap: clamp(24px, 3vw, 42px); grid-template-columns: minmax(182px, 19%) minmax(0, 1fr); }
-  nav { display: grid; gap: 3px; }
-  nav a { display: flex; gap: 9px; color: var(--muted); font-size: 14px; line-height: 1.55; padding: 9px 10px; border-radius: 7px; }
-  nav span { font: 12px/1.8 var(--mono); }
-  nav a:hover { color: var(--ink); background: var(--surface-soft); }
-  nav a[aria-current="location"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  @media (max-width: 900px) { .project-index { grid-template-columns: minmax(0,1fr); } }
-</style>

@@ -1,0 +1,115 @@
+---
+import Phrases from './Phrases.astro';
+
+/**
+ * 刻度目录。每一节的长度按阅读时长画，一小格 15 秒，指针跟着阅读位置走。
+ * 不传 minutes 时退化成普通目录。窄屏收成一个可展开的条目。
+ */
+interface Props {
+  sections: { slug: string; text: string; minutes?: number }[];
+  total?: number;
+  label?: string;
+}
+const { sections, total, label = '文章章节' } = Astro.props;
+---
+<nav class="ruler" aria-label={label} data-ruler>
+  <details open>
+    <summary>本页目录{total && <span>约 {total} 分钟</span>}</summary>
+    <ol>
+      {sections.map(({ slug, text, minutes }) => (
+        <li class:list={[minutes !== undefined && 'timed']} style={minutes !== undefined && { '--m': Math.max(minutes, .2).toFixed(2) }}>
+          <a href={'#' + slug}><Phrases text={text} /></a>
+        </li>
+      ))}
+    </ol>
+  </details>
+  <script is:inline>
+    // 首帧前收起窄屏目录，避免正文先被推下去再弹回来
+    document.currentScript.previousElementSibling.open = matchMedia('(min-width: 1100px)').matches;
+  </script>
+</nav>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-ruler]')!;
+  const details = nav.querySelector('details')!;
+  const wide = matchMedia('(min-width: 1100px)');
+  wide.addEventListener('change', () => { details.open = wide.matches; });
+  nav.addEventListener('click', ({ target }) => {
+    if (!wide.matches && (target as Element).closest('a')) details.open = false;
+  });
+
+  const marks = [...nav.querySelectorAll<HTMLAnchorElement>('a')].flatMap((link) => {
+    const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    return target ? [{ link, item: link.parentElement!, target }] : [];
+  });
+  const end = document.querySelector('[data-reading-end]');
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    // 阅读位置取视口上方约三分之一处；到页面底部时直接算读完
+    const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    const line = atEnd ? Infinity : innerHeight * .34;
+    const tops = marks.map(({ target }) => target.getBoundingClientRect().top);
+    const last = end?.getBoundingClientRect().top ?? document.body.getBoundingClientRect().bottom;
+    let active = 0;
+    marks.forEach(({ item }, i) => {
+      const read = Math.min(1, Math.max(0, (line - tops[i]) / ((tops[i + 1] ?? last) - tops[i])));
+      item.style.setProperty('--read', read.toFixed(3));
+      if (tops[i] <= line) active = i;
+    });
+    marks.forEach(({ link }, i) => {
+      if (i === active) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  };
+  const request = () => { frame ||= requestAnimationFrame(update); };
+  addEventListener('scroll', request, { passive: true });
+  addEventListener('resize', request);
+  new ResizeObserver(request).observe(document.body);
+  update();
+</script>
+
+<style>
+  .ruler { font-size: 14.5px; line-height: 1.5; }
+  summary { display: flex; align-items: baseline; justify-content: space-between; color: var(--ink); font-weight: 600; list-style: none; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary span { color: var(--muted); font-weight: 400; }
+  li { position: relative; }
+  a { display: block; text-wrap: balance; transition: color .2s ease; }
+  a:hover { color: var(--accent); }
+  a[aria-current] { color: var(--ink); font-weight: 500; }
+
+  @media (min-width: 1100px) {
+    .ruler { position: sticky; top: calc(var(--header-height) + 32px); }
+    summary { padding-bottom: 8px; }
+    ol { display: flex; flex-direction: column; min-height: min(56vh, 520px); max-height: calc(100vh - var(--header-height) - 120px); padding-top: 11px; overflow-y: auto; scrollbar-width: none; }
+    li { flex: var(--m, 1) 0 auto; min-height: 34px; padding: 0 0 10px 30px; }
+    /* 文字的中线对准这一节开头的刻度 */
+    li a { margin-top: -11px; }
+    /* 长刻度是章节，短刻度一格 15 秒 */
+    li::before {
+      content: ''; position: absolute; inset: 0 auto 0 0; width: 18px;
+      background:
+        linear-gradient(var(--line-strong), var(--line-strong)) 0 0 / 18px 1px no-repeat,
+        linear-gradient(var(--line-strong), var(--line-strong)) 0 0 / 1px 100% no-repeat;
+    }
+    li.timed::before {
+      background:
+        linear-gradient(var(--line-strong), var(--line-strong)) 0 0 / 18px 1px no-repeat,
+        linear-gradient(var(--line-strong), var(--line-strong)) 0 0 / 1px 100% no-repeat,
+        repeating-linear-gradient(var(--line-strong) 0 1px, transparent 1px calc(100% / var(--m) / 4)) 0 0 / 8px 100% no-repeat;
+    }
+    li:last-child::before { border-bottom: 1px solid var(--line-strong); }
+    li::after { content: ''; position: absolute; left: 0; top: 0; width: var(--rail); height: calc(var(--read, 0) * 100%); background: var(--accent); }
+  }
+  @media (max-width: 1099px) {
+    details { max-width: 720px; padding: 12px 18px; border-radius: var(--radius); background: var(--surface-soft); }
+    summary::after { content: '展开'; margin-inline-start: 16px; color: var(--accent); font-weight: 500; }
+    summary span { margin-inline-start: auto; }
+    [open] summary::after { content: '收起'; }
+    ol { display: grid; margin-top: 8px; border-top: 1px solid var(--line); }
+    li a { padding-block: 9px; }
+    li + li { border-top: 1px solid var(--line); }
+  }
+  @media print { .ruler { display: none; } }
+</style>

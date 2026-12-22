@@ -26,15 +26,31 @@ export function isoDate(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-/** 粗略估算阅读时长：中文约 400 字/分钟，英文约 200 词/分钟，代码块按词计。 */
-export function readingMinutes(body = '') {
+/** 粗略估算阅读时长，单位分钟，未取整：中文约 400 字/分钟，英文约 200 词/分钟，代码块按词计。 */
+function readingTime(body: string) {
   const text = body
     .replace(/^import .*$/gm, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/[#>*_`~\-[\]()!|]/g, ' ');
-  const cjk = text.match(/[㐀-鿿豈-﫿]/g)?.length ?? 0;
-  const words = text.replace(/[㐀-鿿豈-﫿]/g, ' ').match(/[A-Za-z0-9]+/g)?.length ?? 0;
-  return Math.max(1, Math.round(cjk / 400 + words / 200));
+  const cjk = text.match(/[㐀-鿿豈-﫿]/g)?.length ?? 0;
+  const words = text.replace(/[㐀-鿿豈-﫿]/g, ' ').match(/[A-Za-z0-9]+/g)?.length ?? 0;
+  return cjk / 400 + words / 200;
+}
+
+export function readingMinutes(body = '') {
+  return Math.max(1, Math.round(readingTime(body)));
+}
+
+/** 按二级标题切开正文，第一项是标题之前的部分。每一节的阅读时长决定刻度目录里的长度。 */
+export function sectionTimes(body = '') {
+  const sections = [''];
+  let fenced = false;
+  for (const line of body.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    if (!fenced && /^##\s/.test(line)) sections.push('');
+    sections.push(sections.pop() + line + '\n');
+  }
+  return sections.map(readingTime);
 }
 
 export type Topic = (typeof topicList)[number];

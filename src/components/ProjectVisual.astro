@@ -2,66 +2,70 @@
 import { Image } from 'astro:assets';
 import type { ProjectVisual as ProjectVisualData } from '../lib/projects';
 
+/** 项目画面：完整截图、功能演示或步骤图，都放在同一种衬底上。frontmatter 里的 tone 只留给后台，这里不区分。 */
 interface Props {
   visual: ProjectVisualData;
+  /** 详情页首屏：铺满宽度，并带图注 */
   detail?: boolean;
-  hero?: boolean;
 }
-
-const { visual, detail = false, hero = false } = Astro.props;
+const { visual, detail = false } = Astro.props;
 ---
-<figure class:list={[
-  'project-visual',
-  detail && 'project-visual-detail',
-  visual.type === 'flow' && ['project-visual-flow', 'project-tone-' + visual.tone],
-]}>
-  {visual.type === 'image' ? (
-    <>
-      <div class:list={['project-visual-photo', visual.fit === 'contain' && 'project-visual-photo-contain']}>
-        <Image
-          src={visual.src}
-          alt={visual.alt}
-          widths={[480, 800, visual.src.width]}
-          sizes="(max-width: 760px) 100vw, 640px"
-          loading={hero ? 'eager' : 'lazy'}
-          decoding="async"
-        />
-      </div>
-      {detail && (
-        <figcaption class="project-visual-caption">
-          <span>{visual.caption}</span>
-          <a href={visual.src.src} target="_blank" rel="noreferrer">查看大图 <span aria-hidden="true">↗</span></a>
-        </figcaption>
-      )}
-    </>
-  ) : visual.type === 'demo' ? (
-    <>
-      <iframe
-        class="project-visual-demo"
-        src={visual.previewSrc}
-        title={visual.title}
-        loading="lazy"
-        sandbox="allow-scripts"
-        tabindex="-1"
-      ></iframe>
-      {detail && (
-        <figcaption class="project-visual-caption">
-          <span>{visual.caption}</span>
-          <a href={visual.src} target="_blank" rel="noreferrer">播放功能演示 <span aria-hidden="true">↗</span></a>
-        </figcaption>
-      )}
-    </>
-  ) : (
-    <>
-      <figcaption>{visual.label}</figcaption>
-      <ol>
-        {visual.steps.map((step) => (
-          <li>
-            <strong>{step.title}</strong>
-            <span>{step.detail}</span>
-          </li>
-        ))}
-      </ol>
-    </>
+<figure class:list={[detail && 'detail']}>
+  <div class:list={['plate', visual.type]}>
+    {visual.type === 'image' ? (
+      <Image
+        src={visual.src}
+        alt={visual.alt}
+        widths={[480, 800, visual.src.width]}
+        sizes={detail ? '(max-width: 1100px) 92vw, 1000px' : '(max-width: 900px) 92vw, 460px'}
+        loading={detail ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+    ) : visual.type === 'demo' ? (
+      <iframe src={visual.previewSrc} title={visual.title} loading="lazy" sandbox="allow-scripts" tabindex="-1"></iframe>
+    ) : (
+      <>
+        <p>{visual.label}</p>
+        <ol>
+          {visual.steps.map((step) => <li><strong>{step.title}</strong><span>{step.detail}</span></li>)}
+        </ol>
+      </>
+    )}
+  </div>
+  {detail && visual.type !== 'flow' && (
+    <figcaption>
+      {visual.caption}
+      {visual.type === 'image'
+        ? <a href={visual.src.src} target="_blank" rel="noreferrer">查看大图</a>
+        : <a href={visual.src} target="_blank" rel="noreferrer">播放功能演示</a>}
+    </figcaption>
   )}
 </figure>
+
+<style>
+  figure { container-type: inline-size; }
+  /* 列表里的画面都放得下整张截图，不裁边 */
+  .image { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; aspect-ratio: 16 / 10; padding: 6%; }
+  .image :global(img) { width: auto; height: auto; max-height: 100%; border-radius: 4px; }
+  .detail .image { grid-template-rows: auto; aspect-ratio: auto; padding: clamp(16px, 5cqi, 68px); }
+  .detail .image :global(img) { max-height: none; }
+  iframe { width: 100%; aspect-ratio: 16 / 9; pointer-events: none; }
+
+  .flow { padding: clamp(22px, 6cqi, 60px); }
+  .flow p { margin-bottom: clamp(20px, 5cqi, 40px); color: var(--ink); font-size: 15px; font-weight: 600; }
+  .flow li { position: relative; padding: 0 0 22px 28px; font-size: 14.5px; line-height: 1.65; }
+  .flow li:last-child { padding-bottom: 0; }
+  .flow li::before { content: ''; position: absolute; left: 5px; top: 12px; bottom: -12px; width: 2px; background: var(--accent); }
+  .flow li:last-child::before { display: none; }
+  .flow li::after { content: ''; position: absolute; left: 0; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+  .flow strong { display: block; color: var(--ink); font-size: 16px; line-height: 1.5; }
+  @container (min-width: 760px) {
+    .flow ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .flow li { padding: 32px 24px 0 0; }
+    .flow li::before { left: 6px; right: -6px; top: 5px; bottom: auto; width: auto; height: 2px; }
+    .flow li::after { top: 0; }
+  }
+  figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin-top: 14px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  figcaption a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 5px; }
+  figcaption a:hover { color: var(--accent); }
+</style>

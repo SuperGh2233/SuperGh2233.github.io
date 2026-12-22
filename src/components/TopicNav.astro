@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import { topicHref, type Topic } from '../lib/blog';
 
 interface Props {
@@ -6,28 +7,28 @@ interface Props {
   total: number;
   current?: string;
 }
-
 const { topics, total, current } = Astro.props;
 ---
-<nav class="topic-nav" aria-label="文章主题">
+<nav aria-label="文章主题">
   <a href="/blog/" aria-current={current === undefined ? 'page' : undefined}>
-    <span>全部文章</span><span class="count" aria-label={`${total} 篇`}>{total}</span>
+    全部文章 <span aria-label={`${total} 篇`}>{total}</span>
   </a>
   {topics.map(([topic, count]) => (
     <a href={topicHref(topic)} aria-current={topic.id === current ? 'page' : undefined}>
-      <span>{topic.label}</span><span class="count" aria-label={`${count} 篇`}>{count}</span>
+      {topic.label} <span aria-label={`${count} 篇`}>{count}</span>
     </a>
   ))}
+  <a class="feed" href="/rss.xml">RSS 订阅 <Icon name="external" size={15} /></a>
 </nav>
 
 <style>
-  .topic-nav { display: grid; gap: 2px; }
-  .topic-nav a {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-    padding: 9px 12px; border-radius: 6px; color: var(--body); font-size: 14px;
-    transition: background .2s ease, color .2s ease;
-  }
-  .topic-nav a:hover { background: var(--surface-soft); color: var(--ink); }
-  .topic-nav a[aria-current="page"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
-  .count { color: var(--muted); font: 500 12px var(--mono); font-variant-numeric: tabular-nums; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  a { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 16px; border: 1px solid var(--line-strong); border-radius: 99px; font-size: 14.5px; line-height: 1.6; transition: background .2s ease, color .2s ease, border-color .2s ease; }
+  a:hover { border-color: var(--ink); color: var(--ink); }
+  a[aria-current='page'] { border-color: var(--ink); background: var(--ink); color: var(--page); }
+  span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  [aria-current='page'] span { color: inherit; }
+  .feed { align-items: center; gap: 5px; margin-inline-start: auto; padding-inline: 0; border-color: transparent; }
+  .feed:hover { border-color: transparent; color: var(--accent); }
+  @media (max-width: 760px) { .feed { margin-inline-start: 6px; } }
 </style>

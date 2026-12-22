@@ -1,42 +1,45 @@
 ---
+/** 同口径数值对照。每行一条线，末端的短竖线对着刻度，最后一行是要看的那组。 */
 interface Props {
   title: string;
   unit: '%' | 'Token';
   rows: { label: string; value: number; link?: string }[];
 }
 const { title, unit, rows } = Astro.props;
-const max = unit === '%' ? 100 : Math.max(...rows.map(row => row.value));
+const max = unit === '%' ? 100 : Math.max(...rows.map((row) => row.value));
 const number = new Intl.NumberFormat('zh-CN');
 ---
-<figure class="comparison">
-  <figcaption>{title}</figcaption>
-  <dl class:list={[unit === '%' && 'percent']}>
+<figure class="comparison plate">
+  <dl>
     {rows.map(({ label, value, link }) => (
-      <div>
+      <div style={{ '--w': (value / max) * 100 + '%' }}>
         <dt>{link ? <a href={link}>{label}</a> : label}</dt>
-        <dd>
-          <span class="track" aria-hidden="true">
-            <span class="bar" style={{ width: (value / max) * 100 + '%' }}></span>
-          </span>
-          <span>{number.format(value)}{unit === '%' ? '%' : ' Token'}</span>
-        </dd>
+        <dd>{number.format(value)}{unit === '%' ? '%' : ' Token'}</dd>
       </div>
     ))}
   </dl>
+  {unit === '%' && <div class="scale" aria-hidden="true"><span>0</span><span>50</span><span>100%</span></div>}
+  <figcaption>{title}</figcaption>
 </figure>
+
 <style>
-  .comparison { padding: clamp(16px, 3vw, 26px); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
-  figcaption { font-weight: 650; margin-bottom: 18px; color: var(--ink); }
-  dl { display: grid; gap: 16px; }
-  dl > div { display: grid; align-items: center; grid-template-columns: 28% 1fr; gap: 12px; font-size: 14px; }
-  dd { display: flex; align-items: center; gap: 14px; font: 500 13px var(--mono); color: var(--ink); }
-  dd > span:last-child { min-width: 12ch; text-align: right; }
-  .percent dd > span:last-child { min-width: 6ch; }
-  .track { flex: 1; height: 10px; background: var(--surface-soft); }
-  .bar { display: block; height: 100%; background: var(--accent-line); }
-  dl > div:last-child .bar { background: var(--accent); }
-  .bar, .track { border-radius: 3px; }
-  @media (max-width: 620px) {
-    dl > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .comparison { padding: clamp(22px, 3vw, 40px) clamp(18px, 2.8vw, 40px); }
+  dl { display: grid; gap: 22px; }
+  dl > div { position: relative; display: flex; align-items: baseline; gap: 12px; padding-bottom: 14px; font-size: 15px; line-height: 1.5; }
+  dd { color: var(--ink); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  dl > div::before, dl > div::after { content: ''; position: absolute; left: 0; bottom: 0; background: var(--line-strong); }
+  dl > div::before { width: var(--w); height: 2px; }
+  dl > div::after { bottom: -8px; left: calc(var(--w) - 2px); width: 2px; height: 18px; }
+  dl > div:last-child { color: var(--ink); font-weight: 600; }
+  dl > div:last-child dd { color: var(--accent); font-size: 32px; line-height: 1.1; }
+  dl > div:last-child::before { height: 4px; background: var(--accent); }
+  dl > div:last-child::after { left: calc(var(--w) - 4px); width: 4px; height: 20px; background: var(--accent); }
+  .scale {
+    display: flex; justify-content: space-between; margin-top: 26px; padding-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.4;
+    background:
+      linear-gradient(90deg, var(--line-strong) 1px, transparent 1px) 0 0 / 10% 6px repeat-x,
+      linear-gradient(var(--line-strong), var(--line-strong)) 100% 0 / 1px 6px no-repeat,
+      linear-gradient(var(--line-strong), var(--line-strong)) 0 0 / 100% 1px no-repeat;
   }
+  figcaption { margin-top: 20px; font-size: 14px; line-height: 1.7; }
 </style>

@@ -22,7 +22,7 @@
 
 ## 站点开发
 
-本站使用 Astro、TypeScript 和 MDX，支持浅色和深色主题，部署在 GitHub Pages。使用 Node.js 22.12 或更高版本。
+本站使用 Astro、TypeScript 和 MDX，默认跟随系统深浅色，也可以手动切换，部署在 GitHub Pages。使用 Node.js 22.12 或更高版本。
 
 ```bash
 npm ci
@@ -46,7 +46,7 @@ npm run dev
 
 ## 内容维护
 
-- 首页按项目的 `order` 排序，`spotlight` 指定首屏项目，`featured` 展示其他代表作。首屏选中 Hao CLI 时，`HaoTerminal.astro` 回放两种写入权限下的 SDK 测试。模型回复按测试预设，页面不执行命令。精选文章在 `src/pages/index.astro` 按文件名指定，只展示已发布内容。
+- 首页按项目的 `order` 排序，`spotlight` 指定首屏项目，`featured` 展示其他代表作。首屏选中 Hao CLI 时，`home/CheckBoard.astro` 回放两种写入权限下的 SDK 测试。模型回复按测试预设，页面不执行命令。代表项目下方的数据图由 `home/CaseStory.astro` 选用，数字和来源写在 `src/lib/figures.ts`，与案例页一起核对。精选文章在 `src/pages/index.astro` 按文件名指定，只展示已发布内容。
 - 首页的 `homeNote` 讲项目中的具体经历，留空时显示 `description`。简历仍使用 `description`。用 `metric` 配置小记下方的评估链接。填写 `label`、`value`、`context` 和 `anchor`，例如 `#retrieval-evaluation`。正文保留同名锚点，写清样本、计算方法和局限。多组同口径数据可用 `Comparison.astro` 对照。
 - `src/pages/about.astro` 同时提供网页版简历和 A4 打印样式。简历的项目名称、介绍和结果直接读取对应项目的 `title`、`description` 和 `proof`。更新简历后，导出无页眉页脚的单页 PDF，检查项目链接指向正式站点，替换 `public/guo-hao-resume.pdf`。请勿加入私人联系方式或内部材料。
 - 项目回放组件为 `src/components/CaseReplay.astro`。对应的按钮文案和跳转地址由 `src/lib/projects.ts` 中的 `projectDemo` 管理。使用真实测试结果、实拍界面或明确标注的模拟数据。相关实验只对注明的版本和环境负责。
@@ -82,7 +82,8 @@ GitHub Actions 部署工作流位于 `.github/workflows/deploy.yml`，使用 `.n
 
 - Astro：静态站点生成与页面路由
 - TypeScript：类型支持
-- 原生 CSS：颜色变量集中在 `src/styles/global.css` 顶部，用 `light-dark()` 同时定义浅色和深色
+- 原生 CSS：颜色变量集中在 `src/styles/global.css` 顶部，用 `light-dark()` 同时定义浅色和深色，代码高亮也用这组变量
+- 标题字体用[朱雀仿宋](https://github.com/TrionesType/zhuque)（SIL OFL 1.1，许可证在 `src/assets/fonts/`）。`scripts/display-font.mjs` 在构建时只保留站内标题用到的字，新标题直接写即可。拉丁字母和数字用 Barlow，代码用 Geist Mono
 - MDX：可组合组件的技术文章
 - `beautiful-mermaid` 在构建时将 Mermaid 流程图渲染为 SVG。新增图表后检查节点、连线、深浅色和放大视图。
 - @astrojs/sitemap：自动生成站点地图

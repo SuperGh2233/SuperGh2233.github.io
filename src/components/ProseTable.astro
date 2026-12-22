@@ -1,0 +1,11 @@
+---
+/** MDX 正文的表格。放不下时在自己的框里横向滚动，不撑宽页面；四列以上的框可以用键盘聚焦。 */
+const html = await Astro.slots.render('default');
+const wide = (html.match(/<th[\s>]/g) ?? []).length > 3;
+---
+<div class="table" {...(wide && { role: 'region', tabindex: 0, 'aria-label': '数据表格' })}><table {...Astro.props} set:html={html} /></div>
+
+<style>
+  .table { overflow-x: auto; }
+  @media (max-width: 760px) { [tabindex] table { white-space: nowrap; } }
+</style>

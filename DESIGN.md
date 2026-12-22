@@ -1,76 +1,96 @@
 ---
-version: "3.1"
+version: "4.0"
 name: "郭昊 · AI 应用开发与 Agent 工程"
-description: "中文个人作品集和技术博客。默认深色，近黑底配冰青强调；首屏左侧介绍、右侧列出可核对的关键结果，终端回放、项目截图和对照图解释工程细节。"
+description: "中文个人作品集和技术博客。全站围绕一件事：说法和事实对不对得上。仿宋写人说的话，黑体和 Barlow 写记录下来的事实。绿色表示核对过或可以点，朱色只标对不上的地方。默认跟随系统深浅色。"
 colors:
-  page: "#fbfcfc"
-  page-dark: "#05070a"
-  surface: "#ffffff"
-  surface-dark: "#0b0f13"
-  surface-soft: "#f0f4f5"
-  surface-soft-dark: "#11171c"
-  ink: "#0a1215"
-  ink-dark: "#edf3f5"
-  body: "#34434a"
-  body-dark: "#b3c0c6"
-  muted: "#5a6a71"
-  muted-dark: "#84939a"
-  line: "#e0e6e8"
-  line-dark: "#182128"
-  accent: "#0a7480"
-  accent-dark: "#7fdbe4"
-  button-bg: "#0a1215"
-  button-bg-dark: "#edf3f5"
-  panel: "#070b0e"
+  page: "#e6ede7"
+  page-dark: "#121e18"
+  surface: "#f1f5f1"
+  surface-dark: "#192820"
+  surface-soft: "#d9e3db"
+  surface-soft-dark: "#1f3128"
+  ink: "#12281f"
+  ink-dark: "#e6eee7"
+  body: "#2f463b"
+  body-dark: "#b9c8be"
+  muted: "#53685d"
+  muted-dark: "#8ea196"
+  line: "#c2cfc5"
+  line-dark: "#2a3c32"
+  line-strong: "#8ba193"
+  line-strong-dark: "#4e6658"
+  accent: "#0f6547"
+  accent-dark: "#8fd4ad"
+  gap: "#ad3813"
+  gap-dark: "#ff9268"
+  panel: "#16281f"
+  panel-dark: "#1b3127"
 typography:
-  sans: "Geist Variable, PingFang SC, Hiragino Sans GB, Microsoft YaHei, system-ui, sans-serif"
+  voice: "Barlow Site, Zhuque Fangsong Site, STFangsong, FangSong, Songti SC, serif"
+  sans: "Barlow Site, PingFang SC, HarmonyOS Sans SC, MiSans, Microsoft YaHei, system-ui, sans-serif"
   mono: "Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-  hero: "clamp(48px, 5.3vw, 74px) / 1.15, weight 730"
-  page-heading: "clamp(36px, 4.8vw, 58px) / 1.15, weight 700"
+  hero-name: "clamp(104px, 12.4vw, 184px) / 1, weight 400"
+  page-heading: "clamp(52px, 8vw, 112px) / 1.1, weight 400"
+  article-heading: "clamp(33px, 4.6vw, 60px) / 1.32, weight 400"
+  section-heading: "clamp(36px, 4.2vw, 56px) / 1.2, weight 400"
+  prose: "17px / 1.95"
 rounded:
-  md: 10px
-  lg: 16px
-  button: 8px
+  plate: 6px
+  control: 99px
 spacing:
-  content-width: 1160px
-  prose-width: 760px
-  reading-width: 740px
-  section: "clamp(48px, 5vw, 76px)"
+  content-width: 1200px
+  prose-width: 720px
+  figure-width: 880px
+  ruler-width: 232px
+  section: "clamp(80px, 9vw, 136px)"
 ---
 
 # 作品集视觉规范
 
 首页要让第一次来的读者看出郭昊做什么、做过什么、怎样验证。招聘方可以直接查看简历，工程师可以从一个结果进入实验记录和源码。技术文章以连续阅读为主。
 
+## 说法和事实
+
+这里的项目和文章反复在问同一个问题：系统说“完成了”，事实是不是这样。视觉也分成说法和事实两种声音。
+
+- **字体**：仿宋写人说的话，例如姓名、标题、项目经历和引文。黑体和 Barlow 写记录下来的事实，例如正文、数字、状态和日期。等宽字体只给代码。
+- **颜色**：绿色（`--accent`）表示核对过、可以点、正读到这里。朱色（`--gap`）只标说法和事实对不上，或要人核对的地方，例如首屏的“状态是已完成，文件却不存在”、草稿标记和“注意”提示框。朱色不做装饰，也不做普通强调。
+- **线条**：实线是记录下来的事实，虚线是系统返回的说法。图里的线、点和刻度都对应真实数据或步骤，没有含义的图形不放。
+
 ## 色彩与文字
 
-以 `src/styles/global.css` 的自定义属性为准。默认深色：近黑底、冰青强调；浅色为暖白底、深青强调。正文用 `--body` 或 `--ink-soft`，日期与补充说明用 `--muted`。交互、当前章节和重点数字用 `--accent`。主按钮用与底色反差最大的实色（深色主题浅底深字，浅色主题深底白字），悬停转为强调色并带轻微辉光。
+以 `src/styles/global.css` 顶部的自定义属性为准，用 `light-dark()` 同时定义浅色（青瓷）和深色（墨绿）。正文用 `--body`，标题用 `--ink`，日期与补充说明用 `--muted`。主按钮用 `--ink` 实底，悬停转为绿色。深绿底板 `--panel` 只给首屏核对图、案例回放和页脚，两种主题下都是深底浅字，配 `--panel-*` 颜色。
 
-- `BaseLayout.astro` 加载本站托管的 Geist 和 Geist Mono，中文优先使用系统字体。标题使用无衬线体，字号随屏宽变化，长标题优先在词组间换行。
-- 正文 16–17px，行高 1.85–1.95。代码、序号和数据用等宽字体。正文链接保留下划线。
-- 深色终端用 `--panel`，青色表示工具信息，绿、黄配合文字解释执行结果。强调色只用在链接、图标、编号和当前状态这类小元素上，大标题和数字保持中性色，不做渐变文字。图形装饰对读屏软件隐藏。
-- 总宽 1160px，项目正文最多 760px，文章正文最多 740px。大卡片圆角 16px，内容块 10px，按钮 8px。区块之间用间距和细线分隔。
+- 标题字体是朱雀仿宋，完整字库放在 `src/assets/fonts/`。`scripts/display-font.mjs` 在构建时只保留站内标题用到的字，开发时用完整字库，写新标题不用处理字体。裁剪失败会退回完整字库并给出警告。
+- 仿宋只有一个字重，不加粗。需要粗体的小标题（三级标题、表头、按钮）用黑体。
+- 标题用 `Phrases` 输出，先在句读处换行，再按词断行，不会把“为什么”拆到两行。规则在 `src/lib/phrases.ts`。MDX 里的二级标题自动套用。
+- 正文 16–17px，行高 1.85–1.95。正文链接保留下划线。代码高亮的颜色也在 `global.css`，对应 Shiki 的 `css-variables` 主题。
+- 总宽 1200px，正文最多 720px，流程图和要点卡片可以放宽到 880px。底板圆角 6px，按钮和筛选用胶囊形。不用投影和渐变色。区块之间靠留白分开，细线留给列表和表格。
 
 ## 页面与组件
 
 | 位置 | 布局和交互 |
 | --- | --- |
-| 导航 | 顶部固定四个入口。左侧品牌，右侧主题和 GitHub。当前页有下划线，顶部细线显示阅读进度。 |
-| 首页 | 首屏 `HomeHero`：左侧姓名、方向和入口；右侧“可核对的结果”面板读取主打项目的 `metric`，每行链接到案例页的测量说明，数字只在这里出现一次。1440×900 下首屏同时露出经历速览和“01 代表项目”标题。下方依次为经历速览、`WorkStage`（01 代表项目：标签切换、项目经过和角框截图，下列其他项目）、`HaoTerminal` 写入权限回放（02）、`NotesSection`（03 工程笔记：推荐文章卡片，右侧列表按主题筛选，跳过自动发布的资料摘读）。区块标题统一为“编号 + 标题 + 右侧链接”。 |
-| 项目展示 | 首页用 `FeaturedProject` 排成带分隔线的项目小记，先读项目名和具体经历，评估数据作为小号文字链接。项目列表页用 `ProjectCard` 和 `ProjectVisual` 展示界面、演示或步骤。描述和操作链接分开。 |
-| 项目详情 | `ProjectShowcase` 共用首屏、速览、正文和资料结构。左侧 `IndexRail` 跟随阅读位置。用 `CaseReplay` 分步回放，用 `Comparison` 对齐数值。百分比从 0 到 100，其他对照组共用最大值。 |
-| 文章列表与主题页 | 左侧“按主题浏览”，主题来自 `src/topics.json`，按固定顺序列出并附篇数，没有已发布文章的主题不显示；右侧按年份列文章。每篇只显示一个主题和关联项目（来自 `relatedProject`）。首页筛选、阅读页左侧导航和 RSS 分类用同一套主题。标题、摘要和日期优先，整行可点。 |
-| 文章 | 宽屏左侧同类文章，中间正文，右侧章节目录。`CodeBlock` 标注语言，保留缩进并提供复制。宽表或长代码在区块内滚动。 |
+| 导航 | 吸顶。左侧标记和姓名，右侧项目、文章、简历三个入口，再接主题和 GitHub。标记是昊的 H，左短右长，悬停转 90° 成“工”。当前栏目有下划线。 |
+| 首页首屏 | 左侧姓名、方向和两个按钮，右侧简介和三条经历。下方 `home/CheckBoard` 是写入权限测试回放：同一个写文件请求，切换两种权限，看返回的状态和磁盘上的文件对不对得上。1440×900 下首屏能看到完整的核对图。 |
+| 代表项目 | `home/CaseStory` 依次是标题、一段具体经历（`homeNote`）、数据图和入口。主打项目占整行。三张数据图 `FigRequests`、`FigRecall`、`FigDots` 的数字集中在 `src/lib/figures.ts`，来源写在注释里。没有数据图的项目用 frontmatter 里的画面。 |
+| 工程笔记 | `NotesSection` 先放一篇精选，下面的列表可按主题筛选，跳过自动发布的资料摘读。 |
+| 项目列表 | `ProjectCard` 左文右图，`ProjectVisual` 放完整截图、演示或步骤图，不裁边。 |
+| 项目详情 | `ProjectShowcase` 的标题区右侧是一张信息表，收着项目性质、类型、核心方向和技术栈。正文右侧是章节目录。`CaseReplay` 分步回放，`Comparison` 用同一刻度对照数值，最后一行是要看的那组，百分比从 0 到 100。 |
+| 文章列表与主题页 | 顶部按主题切换，主题来自 `src/topics.json`，附篇数，没有已发布文章的主题不显示。文章按年份分组，每行是日期、标题和摘要、主题、阅读时长。 |
+| 文章 | 右侧 `ReadingRuler` 是刻度目录：每节的长度按阅读时长画，一小格 15 秒，绿色标出读到的位置。`CodeBlock` 标注语言，保留缩进并提供复制。宽表和长代码在区块内滚动。 |
 | 流程图 | `Mermaid` 在构建时生成 SVG，图注说明用途。弹窗先显示全图，点图定位放大，支持适宽、滚动、缩放和 Esc 关闭。 |
-| 简历 | 经历和项目按章节分栏，提供下载。打印保留正式站点链接，检查一页 A4、中文可搜索、未公开私人信息。 |
-| 404 与页脚 | 提供回到首页和阅读文章的入口。页脚只保留求职方向、常用链接和联系方式入口。 |
+| 简历 | 经历、技能和竞赛按章节分栏，提供下载。打印时强制浅色，刚好一页 A4，保留正式站点链接，中文可搜索，不含未公开的私人信息。 |
+| 404 与页脚 | 404 沿用核对图的画法。页脚只保留求职方向、联系方式和常用链接。 |
+
+`src/lib/mdx.ts` 把 MDX 里的代码块、二级标题和表格换成站内组件，文章和项目案例共用。
 
 ## 屏幕和动效
 
-- 桌面导航高 68px。宽度不超过 900px 时，首页和目录改为单列。宽度不超过 760px 时，导航高 60px，项目图文上下排列，左右各留 18px。窄屏保留姓名和四个主入口。
-- 阅读页低于 1180px 收起左侧导航，低于 960px 收起右侧目录。目录用原生 `details`，手机选择章节后收起。旧链接和手写锚点都要避开吸顶导航。
-- 主题默认深色，可切换到浅色并记住选择，首屏加载前应用本地偏好。键盘焦点始终可见，交互不依赖悬停。
-- 动效限于短暂入场、回放和选中反馈。尊重系统减少动态效果的设置。关闭脚本时仍可浏览正文、流程图及全部步骤，不显示无法工作的控件。
+- 导航高 68px，宽度不超过 760px 时为 60px。首页和项目列表在 900px 以下改为单列，首屏核对图在 760px 以下转成纵向。
+- 目录在 1100px 以上固定在正文右侧，以下收成一个可展开的条目，选择章节后自动收起。旧链接和手写锚点都要避开吸顶导航。
+- 主题默认跟随系统，手动切换后记住选择，首屏加载前应用。键盘焦点始终可见，交互不依赖悬停。
+- 动效只用来说明过程：核对图先给出说法，再一段一段画出事实。其余限于短暂的悬停和选中反馈。尊重系统减少动态效果的设置。关闭脚本时仍可浏览正文、流程图及全部步骤，不显示无法工作的控件。
 
 ## 内容与验收
 

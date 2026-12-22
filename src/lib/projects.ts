@@ -12,15 +12,9 @@ export function projectHref(project: Project) {
   return `/projects/${project.id}/`;
 }
 
-/** 首页标签和结果面板用的短名，例如“投标材料检索”“文献入库”。 */
+/** 文章信息行里用的项目短名，例如“投标材料检索”“文献入库”。 */
 export function shortTitle(title: string) {
   return title.replace(/系统$/, '').replace(/智能检索与辅助生成/, '检索').replace(/企业文献智能/, '文献');
-}
-
-/** 把“83.6%”“减少约 51%”“≈ 10%”拆成 前缀 / 数字 / 后缀。 */
-export function splitMetric(value: string) {
-  const m = value.match(/^(.*?)(\d+(?:\.\d+)?)(.*)$/);
-  return m ? { pre: m[1], num: m[2], post: m[3] } : { pre: value, num: '', post: '' };
 }
 
 export function hasProjectShowcase(project: Project) {
