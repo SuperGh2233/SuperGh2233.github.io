@@ -14,9 +14,11 @@ const PARTICLE = /[了的地着过]$/;
 const COMPOUND = /^(无人值守|番茄钟|白名单)$/;
 /** 两个词的产品名不断行，例如 Hao CLI */
 const NAME = /(?<![A-Za-z] )\b([A-Z][a-z]+) ([A-Z][A-Za-z]+)\b(?! [A-Za-z])/g;
+/** “第 10 次”里的空格不断行 */
+const ORDINAL = /第 (?=\d)/g;
 
 export function phrases(text: string) {
-  const tokens = [...words.segment(text.replace(NAME, '$1\u00a0$2'))];
+  const tokens = [...words.segment(text.replace(NAME, '$1\u00a0$2').replace(ORDINAL, '第\u00a0'))];
   const parts: string[] = [];
   let forward = false; // 上一个词要和下一个词连在一起
   tokens.forEach(({ segment, isWordLike }, i) => {

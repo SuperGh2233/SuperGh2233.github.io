@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | [投标材料智能检索与辅助生成系统](https://supergh2233.github.io/projects/enterprise-rag/) · 实习 | 负责需求调研、方案设计与核心开发。312 条标注用例中，混合召回的 Recall@10 为 83.6%，精排后 Top-1 命中率从 54.8% 提升到 76.9%。 | [模拟检索](https://supergh2233.github.io/projects/enterprise-rag/#demo) · [离线评估](https://supergh2233.github.io/projects/enterprise-rag/#retrieval-evaluation) |
 | [企业文献智能入库系统](https://supergh2233.github.io/projects/paper-ingest/) · 实习 | 将 Dify 基础入库和人工标注流程重构为 LangChain + FastAPI 服务。用 5,000 篇人工核验论文做对照，人工复核率降至约 10%。 | [模型切换](https://supergh2233.github.io/blog/llm-structured-output-model-switch/) · [历史链接迁移](https://supergh2233.github.io/projects/paper-ingest/#link-migration) |
-| [Hao CLI](https://supergh2233.github.io/projects/hao-cli/) · 独立开发 | 用 Java 实现 Agent Harness 与终端编码助手。固定长对话测试中，估算的上下文占用减少约 51%，保留用户约束、近期工具结果和调用配对。 | [压缩实验](https://supergh2233.github.io/projects/hao-cli/#context-evidence) · [测试回放](https://supergh2233.github.io/projects/hao-cli/#demo) · [源码](https://github.com/SuperGh2233/Haocli) |
+| [Hao CLI](https://supergh2233.github.io/projects/hao-cli/) · 独立开发 | 在终端里查代码、改文件、跑命令的编码助手，用 Java 从头写。五种入口共用一个执行循环，工具调用走同一条检查流程。12 道构造修复题里，调整历史清理时机后通过数从 8 升到 11，与简单截断持平。 | [压缩实验](https://supergh2233.github.io/projects/hao-cli/#context-evidence) · [测试回放](https://supergh2233.github.io/projects/hao-cli/#demo) · [源码](https://github.com/SuperGh2233/Haocli) |
 
 ## 工程笔记
 
