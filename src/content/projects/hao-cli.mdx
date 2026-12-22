@@ -1,19 +1,19 @@
 ---
 title: Hao CLI
-homeNote: 我用 Java 写了个终端编码助手。只读模式下，写文件的请求被拒绝了，任务状态却是“已完成”。我在测试里又查了一遍磁盘，确认文件确实没创建。
-description: 我用 Java 独立实现了 Agent Harness 和终端编码助手。执行内核负责调用模型和工具，任务编排、上下文压缩和工具权限可以分别测试。
-heading: Hao CLI · Agent Harness 与终端编码助手
-summary: 我把编码任务拆成三个可以独立验证的问题。任务之间有依赖时怎么调度？对话变长时哪些信息要保留？模型说完成时，工具到底做了什么？
-status: 2026.04 至今 · 个人项目
+homeNote: 我写的编码助手读了 16 次目标文件，一次都没改。对照每轮请求才发现，我的压缩策略把它刚找到的代码又清掉了。
+description: 用 Java 独立开发终端编码助手，设计统一的 Agent 执行内核，支持任务编排与多助手协作。
+heading: Hao CLI · 终端编码助手
+summary: 我用 Java 写了一个能查代码、改文件、跑测试的终端助手。调试时，我最常追问两件事。助手说任务结束了，文件真的改了吗？对话压短了，它还能接着做吗？
+status: 个人项目 · 已进入维护期
 showcase: https://supergh2233.github.io/Haocli/
 order: 1
 spotlight: true
 inProgress: false
 tags: ["Java 21", "Coding Agent", "MCP", "Terminal-Bench"]
 highlights:
-  - 单个助手和多 Agent 团队共用同一套执行内核
-  - 固定长对话测试中，估算的上下文占用减少约 51%
-  - 用工具事件和文件状态验证写入，复现并修复取消失效
+  - 对话、计划任务和多助手协作共用同一套执行逻辑
+  - 用工具事件和磁盘内容核验写入，覆盖五种执行入口的越权检查
+  - 12 道构造修复题，调整历史清理方式后通过数从 8 题回到 11 题，与简单截断持平
 repo: https://github.com/SuperGh2233/Haocli
 meta:
   - label: 项目类型
@@ -28,26 +28,25 @@ visual:
   alt: Hao CLI v16.1.0 启动界面和 /context 输出，显示系统提示、工具定义和会话的 Token 用量
   caption: 早期版本的真实终端截图。/context 展示一次会话的 Token 分布，当前功能以仓库为准。
 metric:
-  label: 估算上下文占用
-  value: "减少约 51%"
-  context: 固定长对话
+  label: 修复后通过
+  value: "11/12"
+  context: 构造修复题 · 每题一次
   anchor: "#context-evidence"
-proof: 固定长对话测试中，估算的上下文占用减少约 51%，用户约束、近期工具结果和调用配对仍保留。
+proof: 逐轮回放模型请求，发现历史清理过早导致助手反复读取同一文件，改用双阈值控制清理时机并补充回归测试。
 takeaways:
-  - title: 我负责的部分
-    detail: 独立实现终端交互、模型与工具循环、权限校验和上下文管理。把执行逻辑抽出来，让 Java 测试可以直接驱动一次任务。
-  - title: 如何评估
-    detail: 用 JUnit 5 检查固定输入下的行为，再用 Harbor 和 Terminal-Bench 对照任务完成率、Token 消耗、耗时和压缩触发次数。
+  - title: 工具究竟做了什么
+    detail: 把模型回复、工具结果和文件内容分开检查。只读模式下，即使模型坚持写入，程序也要拦下请求，磁盘上不能多出文件。
+  - title: 历史什么时候该清理
+    detail: 记录每轮请求里还能看到哪些代码，再看补丁能否通过测试。在一次长会话里，两种截断和五层策略都通过了 11 题，差别在费用。
 links:
-  - label: 只读写入、工具失败与恢复示例
-    href: https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/sdk/example/HaoRuntimeExampleTest.java
-  - label: 嵌套调用和取消的 3 个回归用例
-    href: https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/agent/HaoRuntimeCancellationTest.java
-  - label: 上下文实验逐题数据
-    href: https://github.com/SuperGh2233/Haocli/blob/main/docs/evals/results/2026-11-28-context-ablation.md
+  - label: 五种执行入口的权限测试
+    href: https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/src/test/java/com/haocli/agent/ExecutionEntryPolicyTest.java
+  - label: 修复后的 36 次尝试和测试结果
+    href: https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/docs/evals/results/2026-12-21-rerun/trials.csv
+  - label: 长会话四组对照的逐题记录
+    href: https://github.com/SuperGh2233/Haocli/blob/5dc619212aac779c543dd492db73e880be2987b3/docs/evals/results/2026-12-21-long-session/tasks.csv
 ---
 
-import Comparison from '../../components/Comparison.astro';
 import CaseReplay from '../../components/CaseReplay.astro';
 
 <CaseReplay title="同一个写文件请求，切换权限会怎样？" note="测试回放 · 2026-12-16 在提交 3b57ab9 上复跑，预设模型响应，两个测试类共 8 项通过。这里展示断言结果，不会操作你的文件。" steps={[
@@ -58,62 +57,68 @@ import CaseReplay from '../../components/CaseReplay.astro';
 
 ## 从一次只读任务说起
 
-在终端里让助手“找出取消任务的入口”，它可以搜索代码、读取文件、把结果交回模型。如果模型突然要求写一个文件，工具层还得独立判断有没有权限。
+终端里输入“找出取消任务的入口”，助手可以搜索代码、读文件、再决定查哪里。每一轮都由同一段 Java 代码负责把模型请求交给工具，再把工具的执行结果送回模型。这个循环叫 [AgentLoop](https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/src/main/java/com/haocli/agent/AgentLoop.java)。
 
-我把“请求模型、执行工具、回传结果”写成一个最小循环 `AgentLoop`。上下文压缩和 Skill 注入通过 `TurnHook` 接入。这样，终端交互、计划中的任务节点和多 Agent 协作都能复用同一个内核。[执行内核和扩展点](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/docs/architecture/HAO-RUNTIME-ARCHITECTURE.md)
+如果模型中途要写文件，程序还得检查当前权限。上面的回放里，对话正常结束，工具却拒绝了写入。把“这轮对话结束了”当成“文件写好了”，调用方就会误报成功。
 
 ## 一次任务如何拆给多个助手
 
-定位一个函数时，ReAct 模式可以边查边决定下一步。如果要改接口并验证上下游调用，我会用 Plan-and-Execute 先列任务，再把依赖画成有向无环图（DAG）。例如查调用方和查现有测试可以并行，修改完成后才能验证新行为。调度器先检查依赖，再分批执行，失败时只允许有限次重规划。
+改一个接口时，查调用方和查现有测试可以同时进行。两边都查完才能改代码，改完才能验证。计划模式先检查任务间的依赖，再把当前能做的步骤分批交给助手。团队模式还可以分开安排规划、执行和复核。
 
-团队模式把工作分到三个角色。Planner 拆解任务，Worker 执行，Reviewer 复核结果。上层决定谁先做什么，底层仍用同一套模型和工具调用逻辑。
+这些助手共用执行循环。我把压缩历史、按需载入技能等操作放在每轮请求前后，方便单独关掉一个机制，比较同一道题有没有变化。[执行内核和扩展点](https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/docs/architecture/HAO-RUNTIME-ARCHITECTURE.md)
 
 ## 工具调用如何受控
 
-内置工具和 MCP 工具由 `ToolRegistry` 统一管理。执行前，程序检查 JSON Schema 参数、路径范围和命令白名单。无人值守时默认只读，由 `ToolGate` 执行检查。需要人工审批的操作交给用户确认。超时、取消、拒绝等结果分别记录，排查时可以回看执行事件。[工具注册与执行代码](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/main/java/com/haocli/tool/ToolRegistry.java)
+本地工具和通过 MCP 协议接入的外部工具由 [ToolRegistry](https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/src/main/java/com/haocli/tool/ToolRegistry.java) 统一管理。程序检查工具参数，按操作类型限制路径和命令。无人值守时默认只读。这些检查不能提供完整的系统隔离。
+
+我用预设回复，让普通助手、计划节点、团队成员、Java 接口和无界面命令都尝试读项目外的文件、执行被禁止的命令。测试既查拒绝结果，也查后续请求有没有带上文件里的模拟密钥。[五个入口的测试](https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/src/test/java/com/haocli/agent/ExecutionEntryPolicyTest.java)
 
 ## 两种容易误判的结果
 
-| 场景 | 只看回答会漏掉什么 | 我怎么验收 |
-| --- | --- | --- |
-| 只读任务请求写入 | 对话正常结束，但工具拒绝了写入 | 检查 `DENIED` 事件，确认临时目录没有新增文件 |
-| 模型回调中又启动任务 | 内层调用返回后，外层可能丢失取消信号 | 断言外层返回 `CANCELLED`，再验证同一实例能接受新任务 |
+| 场景 | 验收时多看一步 |
+| --- | --- |
+| 对话返回 `COMPLETED` | 工具可能返回 `DENIED`。检查文件是否存在，允许写入时再读回内容 |
+| 在回调里再次调用同一个助手 | 内层被拒绝后取消外层，确认收到 `CANCELLED`，再用同一实例启动新任务 |
 
-第二个问题在旧实现里可以稳定复现。我把实例占用检查移到初始化之前，并在嵌套调用退出时恢复原来的取消令牌。[修复和测试](https://github.com/SuperGh2233/Haocli/commit/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c)
+第二个问题曾经可以稳定复现。我把实例占用检查移到初始化之前，并在嵌套调用退出时恢复原来的取消令牌。[修复和测试](https://github.com/SuperGh2233/Haocli/commit/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c)
+
+## <span id="context-evidence"></span>对话压短以后，助手还能接着做吗
+
+早期的[固定长对话测试](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/memory/CompactionQualityTest.java)里，估算长度从 32,875 降到 16,211 Token，复跑为 16,215，减少约 51%。这只量了一段历史的长度。后来我用 5 道 Terminal-Bench 任务开关整套策略，两组都过了相同的 4 题，只有一题触发压缩。[早期对照记录](/blog/haocli-context-ablation/)
+
+我又从自己的代码里构造了 12 道单文件修复题。每题给一段已有的开发对话，让 DeepSeek V4.1 Flash 继续修复，最后在独立环境运行原有测试和隐藏用例。
+
+| 实验 | 保留全部历史 | 简单截断 | 五层策略 |
+| --- | ---: | ---: | ---: |
+| [独立续做，修复前](https://github.com/SuperGh2233/Haocli/tree/c8af03d83dc980a589708179ffce697c675046ed/docs/evals/results/2026-12-20-formal) | 11/12 | 11/12 | 8/12 |
+| [独立续做，修复后](https://github.com/SuperGh2233/Haocli/tree/c8af03d83dc980a589708179ffce697c675046ed/docs/evals/results/2026-12-21-rerun) | 10/12 | 11/12 | 11/12 |
+| [同一会话连续做，模拟 256K 上限](https://github.com/SuperGh2233/Haocli/tree/c8af03d83dc980a589708179ffce697c675046ed/docs/evals/results/2026-12-21-long-session) | 3/12 | 11/12 | 11/12 |
+
+前两轮每题单独开始，预算 32K。第 05 题里，助手读了 16 次目标文件，却在第 20 次请求用完额度时还没编辑。原来每次请求前，我都在重新清理旧结果，刚找到的代码很快又消失了。改成接近上限才集中清理，后续沿用清理结果，重跑时第 10 次请求就改了代码。
+
+## 同一段会话能做完几题
+
+连续做题时，保留全部历史的会话到第 9 题才超出窗口。它此前已经有 5 题收到空回复，不能把全部差距都归给窗口大小。
+
+我给简单截断也换上相近的清理时机，[补充组](https://github.com/SuperGh2233/Haocli/pull/6)同样过了 11 题。五层策略每过一题实扣 3.58 点，补充组实扣 6.80 点。补充组的总扣费约为估算的两倍，原因未确认。事后把[每次请求的用量](https://github.com/SuperGh2233/Haocli/blob/5dc619212aac779c543dd492db73e880be2987b3/docs/evals/results/2026-12-21-long-session/requests.csv)按[同一套单价](https://github.com/SuperGh2233/Haocli/blob/5dc619212aac779c543dd492db73e880be2987b3/benchmarks/closeout/longsession/Chain.java#L34)重算，分别约 3.57 和 3.40 点。每组只跑了一次，还看不出多加几层能稳定多做对几题。
+
+项目进入维护期后，我保留这些对照和回归测试，遇到可复现的问题再改。
 
 ## 本地复现
 
-准备好 Git、JDK 21 或 25 和 Maven 后，在 macOS、Linux 或 Windows PowerShell 里运行以下命令。首次运行需下载依赖。测试使用临时目录和预设回复，不会调用付费模型。
+使用 JDK 21 和 Maven，在 macOS 的 zsh 中从新目录运行。首次构建需要下载依赖，测试使用临时文件和预设回复，无需模型密钥。
 
 ```bash
 git clone https://github.com/SuperGh2233/Haocli.git
 cd Haocli
-git checkout 3b57ab9aa5553a08a6c8c7af5978eeb8d692708c
-mvn test "-DskipTests=false" "-Dtest=HaoRuntimeExampleTest,HaoRuntimeCancellationTest"
+git checkout c8af03d83dc980a589708179ffce697c675046ed
+mvn test -DskipTests=false -Dtest=HaoRuntimeExampleTest,HaoRuntimeCancellationTest
 ```
 
-2026 年 12 月 16 日用 JDK 25 和 Maven 3.10 复跑这次提交，5 项 SDK 示例和 3 项取消回归测试全部通过。它们验证了执行逻辑，真实模型能否选择正确的工具还要另测。
-
-## <span id="context-evidence"></span>压缩后少了约 51%，为什么还要跑任务对照
-
-我把上下文处理拆成大结果落盘、历史裁剪、局部折叠、旧结果清理和摘要压缩五层。每一层都有独立的消融开关。系统提示词按块装配，Skill 按需加载，会话记忆保留后续任务需要的信息。[五层压缩的实现和边界](/blog/haocli-context-compression/)
-
-先固定一段长对话。测试里有 12 次读取文件的调用，用户在中途还补充了金额舍入规则。压缩时要保留这条规则、原始约束、下一步计划和最近的工具结果，每个工具调用也要能找到对应的返回值。
-
-在上面的提交上，用以下命令复跑[上下文质量测试](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/memory/CompactionQualityTest.java)。
+2026 年 12 月 22 日复跑这份主线代码，5 项 Java 调用示例和 3 项取消测试全部通过。还可以在同一目录检查五种执行入口。
 
 ```bash
-mvn test "-DskipTests=false" "-Dtest=CompactionQualityTest"
+mvn test -DskipTests=false -Dtest=ExecutionEntryPolicyTest
 ```
 
-<Comparison title="固定长对话 · 压缩前后估算" unit="Token" rows={[
-  {label: '压缩前', value: 32875},
-  {label: '压缩后 · 最初记录', value: 16211, link:'https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/docs/plans/active/HAO-ARCHITECTURE-ROADMAP.md#L15'},
-  {label: '压缩后 · 本次复跑', value: 16215}
-]} />
-
-2026 年 12 月 16 日，我在 **3b57ab9** 上用同一段长对话复跑。两次估算都减少约 **51%**。复跑的两个测试通过，常规压缩后仍保留用户约束、近期工具结果和调用配对。两次末值相差 4 个估算 Token，原因尚未确认。该用例没有调用模型生成摘要，测量的是一段对话压缩前后的大小。
-
-## 放到真实任务里看
-
-我把 Hao CLI 接入 Harbor，用 5 道 Terminal-Bench 任务对照整组上下文策略开关，记录完成率、输入 Token、耗时和压缩触发次数。两组都通过相同的 4 道题，只有一道题触发过压缩。每题每组只跑了一次，无法据此推断整个任务的费用会降低 51%。[查看逐题复盘](/blog/haocli-context-ablation/)
+要重现早期的 51% 长度测试，请另用上文链接中的旧版本 `3b57ab9`，运行 `mvn test -DskipTests=false -Dtest=CompactionQualityTest`。这些命令都不会重新运行真实模型对照。

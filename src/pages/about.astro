@@ -10,7 +10,7 @@ import { projectHref } from '../lib/projects';
 // 简历与项目卡片共用介绍和验证结果，避免手动维护两套数字。
 // 两个实习项目写在“实习经历”里，这里只列个人与比赛项目。
 const cases = await Promise.all([
-  { id: 'hao-cli', role: '个人 · 2026.04 至今' },
+  { id: 'hao-cli', role: '个人 · 2026.04–2026.12 · 维护中' },
   { id: 'tax-agent-harness' },
   { id: 'schedx-agent' },
 ].map(async ({ id, role }: { id: string; role?: string }) => {
