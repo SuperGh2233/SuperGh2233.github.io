@@ -2,6 +2,7 @@
 title: "Agent 循环里该放什么、不该放什么？Hao CLI 内核的取舍"
 description: "上下文压缩、LSP 诊断、Skill 注入、重复调用提醒都想塞进 Agent 循环。Hao CLI 让内核只做调模型、执行工具、写回对话，其余通过五个固定挂载点接入。文中说明取舍、验证方法和这套设计的代价。"
 pubDate: 2026-12-10
+updatedDate: 2026-12-22
 topic: agent-runtime
 relatedProject: hao-cli
 draft: false
@@ -20,8 +21,8 @@ import Mermaid from '../../components/Mermaid.astro';
 
 | 挂载点 | 调用时机 | 典型用途 |
 |---|---|---|
-| `beforeModelRequest` | 发模型请求之前，预算检查之前 | 压缩对话、注入诊断 |
-| `prepareRequest` | 构造请求时 | 提供只在发送时生效的视图 |
+| `beforeModelRequest` | 发模型请求之前，预算检查之前 | 注入诊断、后台任务通知 |
+| `prepareRequest` | 构造请求时 | 压缩历史，决定这次实际发送的内容 |
 | `beforeAppendToolResults` | 工具结果追加进对话之前 | 改写结果，例如 `load_skill` |
 | `afterToolResults` | 工具结果追加之后 | 提醒、记录 |
 | `onContextOverflow` | 模型报上下文超长时（每轮最多一次） | 紧急压缩，返回 `true` 则内核重试 |
@@ -66,15 +67,15 @@ assertEquals(List.of("a:before", "b:before", "a:after", "b:after", "a:before", "
 
 断言有两层：模块按注入顺序调用，`a` 每一步都抛错也不影响 `b` 和本轮运行；`b` 想丢掉工具结果被拒绝，调用和结果仍然配对。`AgentLoopTest` 还覆盖了几个终态：检查点失败只影响它所在的那一轮、取消发生在第一次请求之前时不会发出任何请求、硬迭代上限给出部分结果、被截断的工具调用不执行、事件顺序符合文档、事件监听器出错不影响本轮。
 
-我在本地跑了 `AgentLoopTest`（13 个）、`UnifiedKernelTest`（6 个）和 `HarnessFeaturesTest`（5 个），共 24 个，全部通过。它们用脚本化的模型响应，验证的是内核的控制流，不涉及真实模型的行为。
+2026 年 12 月 22 日我在[主线代码](https://github.com/SuperGh2233/Haocli/tree/82f578c7858d043355bd4305b406bc918de5afb3)上重跑了 `AgentLoopTest`（14 个）、`UnifiedKernelTest`（6 个）和 `HarnessFeaturesTest`（5 个），共 25 个，全部通过。它们用脚本化的模型响应，验证的是内核的控制流，不涉及真实模型的行为。
 
 ## 这套设计的代价
 
-- **内核并不小。** `AgentLoop.java` 现在有 722 行，里面还有 Steering 安全点、超预算收尾和事件发送。「最小」说的是职责边界，不是行数。
+- **内核并不小。** `AgentLoop.java` 现在有 743 行，里面还有 Steering 安全点、超预算收尾和事件发送。「最小」说的是职责边界，不是行数。
 - **钩子顺序是手工维护的硬约束。** 比如 `DefaultTurnHooks` 里的注释写着：延迟加载必须排在压缩前面，因为压缩按延迟之后的工具定义算预算。顺序错了不会报错，只会让预算算偏。所以 `HarnessFeaturesTest` 和 `UnifiedKernelTest` 都断言完整的钩子列表，新增钩子必须同步改测试。
 - **只捕获 `RuntimeException`。** 钩子抛出 `Error` 不会被吞掉。这是有意的选择，我没有为它写专门的测试。
-- **不是所有模块都能关。** 压缩、LSP 诊断、重复调用提醒有消融开关（`--harness-disable`）。Skill 注入、子目录规则、子 Agent 通知属于能力类模块，去掉会改变工具语义，不参与消融。
-- **预算上限目前只覆盖 ReAct。** 类注释说明 Plan 和子 Agent 也改为调用这个内核，但无人值守的请求数、Token、时间上限，规格文档写明目前只约束 ReAct 路径。
+- **不是所有模块都能关。** 压缩、LSP 诊断、重复调用提醒和子 Agent 有消融开关（`--harness-disable`）。Skill 注入、子目录规则属于能力类模块，去掉会改变工具语义，不参与消融。
+- **共用内核，不等于共用上限。** Plan 节点和 Team 成员也跑在这个内核上，但没有套用无人值守的请求数、Token 和时间上限，靠终端前的人来盯。主 Agent 派出的子 Agent 默认最多 30 次请求，前台运行时用量也计入主 Agent 的预算。
 
 ## 小结
 
