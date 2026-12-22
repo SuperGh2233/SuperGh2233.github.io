@@ -40,16 +40,16 @@ takeaways:
     detail: 记录每轮请求里还能看到哪些代码，再看补丁能否通过测试。在一次长会话里，两种截断和五层策略都通过了 11 题，差别在费用。
 links:
   - label: 五种执行入口的权限测试
-    href: https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/src/test/java/com/haocli/agent/ExecutionEntryPolicyTest.java
+    href: https://github.com/SuperGh2233/Haocli/blob/f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b/src/test/java/com/haocli/agent/ExecutionEntryPolicyTest.java
   - label: 修复后的 36 次尝试和测试结果
-    href: https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/docs/evals/results/2026-12-21-rerun/trials.csv
+    href: https://github.com/SuperGh2233/Haocli/blob/f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b/docs/evals/results/2026-12-21-rerun/trials.csv
   - label: 长会话四组对照的逐题记录
-    href: https://github.com/SuperGh2233/Haocli/blob/5dc619212aac779c543dd492db73e880be2987b3/docs/evals/results/2026-12-21-long-session/tasks.csv
+    href: https://github.com/SuperGh2233/Haocli/blob/06f8dd5748c028b4114fc38bae56586977353449/docs/evals/results/2026-12-21-long-session/tasks.csv
 ---
 
 import CaseReplay from '../../components/CaseReplay.astro';
 
-<CaseReplay title="同一个写文件请求，切换权限会怎样？" note="测试回放 · 2026-12-16 在提交 3b57ab9 上复跑，预设模型响应，两个测试类共 8 项通过。这里展示断言结果，不会操作你的文件。" steps={[
+<CaseReplay title="同一个写文件请求，切换权限会怎样？" note="测试回放 · 2026-12-16 在提交 192756e 上复跑，预设模型响应，两个测试类共 8 项通过。这里展示断言结果，不会操作你的文件。" steps={[
   {trace:['write_file', 'DENIED', '文件不存在'], label:'默认只读', result:'任务结束了，文件却不存在', detail:'模型要求把 hi 写入 x.txt。运行状态是 COMPLETED，工具事件却是 DENIED。检查临时目录，x.txt 确实不存在。'},
   {trace:['write_file', '允许编辑', '读回 hi'], label:'允许编辑', result:'读回 x.txt，内容是 hi', detail:'同样的写入请求，换成允许编辑的权限。模型回答“写好了”，测试还会读取磁盘上的文件，对照内容后才通过。'},
   {trace:['嵌套调用被拒', '取消外层', '再次运行成功'], label:'嵌套取消', result:'外层收到 CANCELLED，下一次任务正常完成', detail:'另一个用例让模型在回调中再用同一实例执行任务。内层被拒绝后取消外层，再用该实例启动新任务。它验证取消信号没有丢失，未测试强制中断运行中的外部进程。'}
@@ -57,7 +57,7 @@ import CaseReplay from '../../components/CaseReplay.astro';
 
 ## 从一次只读任务说起
 
-终端里输入“找出取消任务的入口”，助手可以搜索代码、读文件、再决定查哪里。每一轮都由同一段 Java 代码负责把模型请求交给工具，再把工具的执行结果送回模型。这个循环叫 [AgentLoop](https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/src/main/java/com/haocli/agent/AgentLoop.java)。
+终端里输入“找出取消任务的入口”，助手可以搜索代码、读文件、再决定查哪里。每一轮都由同一段 Java 代码负责把模型请求交给工具，再把工具的执行结果送回模型。这个循环叫 [AgentLoop](https://github.com/SuperGh2233/Haocli/blob/f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b/src/main/java/com/haocli/agent/AgentLoop.java)。
 
 如果模型中途要写文件，程序还得检查当前权限。上面的回放里，对话正常结束，工具却拒绝了写入。把“这轮对话结束了”当成“文件写好了”，调用方就会误报成功。
 
@@ -65,13 +65,13 @@ import CaseReplay from '../../components/CaseReplay.astro';
 
 改一个接口时，查调用方和查现有测试可以同时进行。两边都查完才能改代码，改完才能验证。计划模式先检查任务间的依赖，再把当前能做的步骤分批交给助手。团队模式还可以分开安排规划、执行和复核。
 
-这些助手共用执行循环。我把压缩历史、按需载入技能等操作放在每轮请求前后，方便单独关掉一个机制，比较同一道题有没有变化。[执行内核和扩展点](https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/docs/architecture/HAO-RUNTIME-ARCHITECTURE.md)
+这些助手共用执行循环。我把压缩历史、按需载入技能等操作放在每轮请求前后，方便单独关掉一个机制，比较同一道题有没有变化。[执行内核和扩展点](https://github.com/SuperGh2233/Haocli/blob/f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b/docs/architecture/HAO-RUNTIME-ARCHITECTURE.md)
 
 ## 工具调用如何受控
 
-本地工具和通过 MCP 协议接入的外部工具由 [ToolRegistry](https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/src/main/java/com/haocli/tool/ToolRegistry.java) 统一管理。程序检查工具参数，按操作类型限制路径和命令。无人值守时默认只读。这些检查不能提供完整的系统隔离。
+本地工具和通过 MCP 协议接入的外部工具由 [ToolRegistry](https://github.com/SuperGh2233/Haocli/blob/f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b/src/main/java/com/haocli/tool/ToolRegistry.java) 统一管理。程序检查工具参数，按操作类型限制路径和命令。无人值守时默认只读。这些检查不能提供完整的系统隔离。
 
-我用预设回复，让普通助手、计划节点、团队成员、Java 接口和无界面命令都尝试读项目外的文件、执行被禁止的命令。测试既查拒绝结果，也查后续请求有没有带上文件里的模拟密钥。[五个入口的测试](https://github.com/SuperGh2233/Haocli/blob/c8af03d83dc980a589708179ffce697c675046ed/src/test/java/com/haocli/agent/ExecutionEntryPolicyTest.java)
+我用预设回复，让普通助手、计划节点、团队成员、Java 接口和无界面命令都尝试读项目外的文件、执行被禁止的命令。测试既查拒绝结果，也查后续请求有没有带上文件里的模拟密钥。[五个入口的测试](https://github.com/SuperGh2233/Haocli/blob/f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b/src/test/java/com/haocli/agent/ExecutionEntryPolicyTest.java)
 
 ## 两种容易误判的结果
 
@@ -80,19 +80,19 @@ import CaseReplay from '../../components/CaseReplay.astro';
 | 对话返回 `COMPLETED` | 工具可能返回 `DENIED`。检查文件是否存在，允许写入时再读回内容 |
 | 在回调里再次调用同一个助手 | 内层被拒绝后取消外层，确认收到 `CANCELLED`，再用同一实例启动新任务 |
 
-第二个问题曾经可以稳定复现。我把实例占用检查移到初始化之前，并在嵌套调用退出时恢复原来的取消令牌。[修复和测试](https://github.com/SuperGh2233/Haocli/commit/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c)
+第二个问题曾经可以稳定复现。我把实例占用检查移到初始化之前，并在嵌套调用退出时恢复原来的取消令牌。[修复和测试](https://github.com/SuperGh2233/Haocli/commit/192756ec10589a563a382b424120d43c874ac645)
 
 ## <span id="context-evidence"></span>对话压短以后，助手还能接着做吗
 
-早期的[固定长对话测试](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/memory/CompactionQualityTest.java)里，估算长度从 32,875 降到 16,211 Token，复跑为 16,215，减少约 51%。这只量了一段历史的长度。后来我用 5 道 Terminal-Bench 任务开关整套策略，两组都过了相同的 4 题，只有一题触发压缩。[早期对照记录](/blog/haocli-context-ablation/)
+早期的[固定长对话测试](https://github.com/SuperGh2233/Haocli/blob/192756ec10589a563a382b424120d43c874ac645/src/test/java/com/haocli/memory/CompactionQualityTest.java)里，估算长度从 32,875 降到 16,211 Token，复跑为 16,215，减少约 51%。这只量了一段历史的长度。后来我用 5 道 Terminal-Bench 任务开关整套策略，两组都过了相同的 4 题，只有一题触发压缩。[早期对照记录](/blog/haocli-context-ablation/)
 
 我又从自己的代码里构造了 12 道单文件修复题。每题给一段已有的开发对话，让 DeepSeek V4.1 Flash 继续修复，最后在独立环境运行原有测试和隐藏用例。
 
 | 实验 | 保留全部历史 | 简单截断 | 五层策略 |
 | --- | ---: | ---: | ---: |
-| [独立续做，修复前](https://github.com/SuperGh2233/Haocli/tree/c8af03d83dc980a589708179ffce697c675046ed/docs/evals/results/2026-12-20-formal) | 11/12 | 11/12 | 8/12 |
-| [独立续做，修复后](https://github.com/SuperGh2233/Haocli/tree/c8af03d83dc980a589708179ffce697c675046ed/docs/evals/results/2026-12-21-rerun) | 10/12 | 11/12 | 11/12 |
-| [同一会话连续做，模拟 256K 上限](https://github.com/SuperGh2233/Haocli/tree/c8af03d83dc980a589708179ffce697c675046ed/docs/evals/results/2026-12-21-long-session) | 3/12 | 11/12 | 11/12 |
+| [独立续做，修复前](https://github.com/SuperGh2233/Haocli/tree/f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b/docs/evals/results/2026-12-20-formal) | 11/12 | 11/12 | 8/12 |
+| [独立续做，修复后](https://github.com/SuperGh2233/Haocli/tree/f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b/docs/evals/results/2026-12-21-rerun) | 10/12 | 11/12 | 11/12 |
+| [同一会话连续做，模拟 256K 上限](https://github.com/SuperGh2233/Haocli/tree/f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b/docs/evals/results/2026-12-21-long-session) | 3/12 | 11/12 | 11/12 |
 
 前两轮每题单独开始，预算 32K。第 05 题里，助手读了 16 次目标文件，却在第 20 次请求用完额度时还没编辑。原来每次请求前，我都在重新清理旧结果，刚找到的代码很快又消失了。改成接近上限才集中清理，后续沿用清理结果，重跑时第 10 次请求就改了代码。
 
@@ -100,7 +100,7 @@ import CaseReplay from '../../components/CaseReplay.astro';
 
 连续做题时，保留全部历史的会话到第 9 题才超出窗口。它此前已经有 5 题收到空回复，不能把全部差距都归给窗口大小。
 
-我给简单截断也换上相近的清理时机，[补充组](https://github.com/SuperGh2233/Haocli/pull/6)同样过了 11 题。五层策略每过一题实扣 3.58 点，补充组实扣 6.80 点。补充组的总扣费约为估算的两倍，原因未确认。事后把[每次请求的用量](https://github.com/SuperGh2233/Haocli/blob/5dc619212aac779c543dd492db73e880be2987b3/docs/evals/results/2026-12-21-long-session/requests.csv)按[同一套单价](https://github.com/SuperGh2233/Haocli/blob/5dc619212aac779c543dd492db73e880be2987b3/benchmarks/closeout/longsession/Chain.java#L34)重算，分别约 3.57 和 3.40 点。每组只跑了一次，还看不出多加几层能稳定多做对几题。
+我给简单截断也换上相近的清理时机，[补充组](https://github.com/SuperGh2233/Haocli/pull/6)同样过了 11 题。五层策略每过一题实扣 3.58 点，补充组实扣 6.80 点。补充组的总扣费约为估算的两倍，原因未确认。事后把[每次请求的用量](https://github.com/SuperGh2233/Haocli/blob/06f8dd5748c028b4114fc38bae56586977353449/docs/evals/results/2026-12-21-long-session/requests.csv)按[同一套单价](https://github.com/SuperGh2233/Haocli/blob/06f8dd5748c028b4114fc38bae56586977353449/benchmarks/closeout/longsession/Chain.java#L34)重算，分别约 3.57 和 3.40 点。每组只跑了一次，还看不出多加几层能稳定多做对几题。
 
 项目进入维护期后，我保留这些对照和回归测试，遇到可复现的问题再改。
 
@@ -111,7 +111,7 @@ import CaseReplay from '../../components/CaseReplay.astro';
 ```bash
 git clone https://github.com/SuperGh2233/Haocli.git
 cd Haocli
-git checkout c8af03d83dc980a589708179ffce697c675046ed
+git checkout f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b
 mvn test -DskipTests=false -Dtest=HaoRuntimeExampleTest,HaoRuntimeCancellationTest
 ```
 
@@ -121,4 +121,4 @@ mvn test -DskipTests=false -Dtest=HaoRuntimeExampleTest,HaoRuntimeCancellationTe
 mvn test -DskipTests=false -Dtest=ExecutionEntryPolicyTest
 ```
 
-要重现早期的 51% 长度测试，请另用上文链接中的旧版本 `3b57ab9`，运行 `mvn test -DskipTests=false -Dtest=CompactionQualityTest`。这些命令都不会重新运行真实模型对照。
+要重现早期的 51% 长度测试，请另用上文链接中的旧版本 `192756e`，运行 `mvn test -DskipTests=false -Dtest=CompactionQualityTest`。这些命令都不会重新运行真实模型对照。

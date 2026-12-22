@@ -18,11 +18,11 @@ draft: false
 
 在摘要里分别找文件引用、当前任务和待核对项。把原文留在可回查的位置，恢复时先看引用，再按需要取内容。
 
-在 [ContextRecoveryTest 的这组断言](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/memory/ContextRecoveryTest.java#L25-L63) 中，测试检查摘要包含外置文件引用、当前任务和未完成的校验项，也检查旧正文和越界文件名没有混进摘要。
+在 [ContextRecoveryTest 的这组断言](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/test/java/com/haocli/memory/ContextRecoveryTest.java#L25-L63) 中，测试检查摘要包含外置文件引用、当前任务和未完成的校验项，也检查旧正文和越界文件名没有混进摘要。
 
 ## 怎样复现
 
-在 Hao CLI 的项目根目录，用对应版本（841d3c284f）和已安装依赖的开发环境运行以下命令。
+在 Hao CLI 的项目根目录，用对应版本（8688c811d4）和已安装依赖的开发环境运行以下命令。
 
 ~~~bash
 mvn -DskipTests=false -Dtest=ContextRecoveryTest test
@@ -32,6 +32,6 @@ mvn -DskipTests=false -Dtest=ContextRecoveryTest test
 
 ## 证据能说明什么
 
-2026 年 12 月 16 日在提交 `841d3c284f` 上用 JDK 25 和 Maven 3.10 复跑，`ContextRecoveryTest` 的 4 项测试全部通过。摘要保留了文件引用、当前任务和未勾选项，没有带上旧正文。测试只检查引用是否存在，没有重新读取那份日志。
+2026 年 12 月 16 日在提交 `8688c811d4` 上用 JDK 25 和 Maven 3.10 复跑，`ContextRecoveryTest` 的 4 项测试全部通过。摘要保留了文件引用、当前任务和未勾选项，没有带上旧正文。测试只检查引用是否存在，没有重新读取那份日志。
 
 这组断言覆盖的是信息有没有保留。任务最终完成率和长对话开销需要用相同输入另测。

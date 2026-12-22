@@ -15,13 +15,13 @@ draft: true
 
 用户刚说「这个分支先用 Java 17 跑测试」，历史记忆里却写着「项目准备迁移到 Java 21」。两句话可能都成立，关键在适用范围和时间。当前任务按当前要求走。要确认项目实际上用哪个版本，我会先看该分支的构建配置。只有用户确认迁移已经发生，或者仓库里有足够的证据，才有理由讨论要不要更新旧记忆。
 
-Hao CLI 把长期记忆当作线索。引用前先核对来源、适用项目和时效。外部资源索引也单独标明来源，方便模型识别上下文。[提示词装配测试](https://github.com/SuperGh2233/Haocli/blob/d9c0db8/src/test/java/com/haocli/prompt/PromptAssemblerTest.java)
+Hao CLI 把长期记忆当作线索。引用前先核对来源、适用项目和时效。外部资源索引也单独标明来源，方便模型识别上下文。[提示词装配测试](https://github.com/SuperGh2233/Haocli/blob/7d47a16/src/test/java/com/haocli/prompt/PromptAssemblerTest.java)
 
 ## 文件冲突和内容冲突分别怎么处理
 
-两个终端各自修改了不同的记忆，程序要保留两边的改动。Hao CLI 在写入时先锁定存储、重读磁盘上的最新内容，再修改并原子写回。这样，后写入的终端会基于最新文件做变更。仓库里的测试让两个实例共享同一个记忆文件，检查两次写入是否都能保留。[长期记忆文件实现](https://github.com/SuperGh2233/Haocli/blob/d9c0db8/src/main/java/com/haocli/memory/LongTermMemoryFile.java) · [长期记忆测试](https://github.com/SuperGh2233/Haocli/blob/d9c0db8/src/test/java/com/haocli/memory/LongTermMemoryTest.java)
+两个终端各自修改了不同的记忆，程序要保留两边的改动。Hao CLI 在写入时先锁定存储、重读磁盘上的最新内容，再修改并原子写回。这样，后写入的终端会基于最新文件做变更。仓库里的测试让两个实例共享同一个记忆文件，检查两次写入是否都能保留。[长期记忆文件实现](https://github.com/SuperGh2233/Haocli/blob/7d47a16/src/main/java/com/haocli/memory/LongTermMemoryFile.java) · [长期记忆测试](https://github.com/SuperGh2233/Haocli/blob/7d47a16/src/test/java/com/haocli/memory/LongTermMemoryTest.java)
 
-两条内容互相矛盾时，文件可以完全正常，记忆却仍然出了问题。显式保存的入口会检查近似重复和潜在冲突。命中冲突时，程序可以把选择留给用户。我的阅读笔记里还记录了乐观锁方案，调用方提交自己读到的版本号，版本过期时重新读取再合并。那种方案适合继续讨论远程共享存储。Hao CLI 当前这个本地文件的写入路径采用文件锁。[显式记忆写入](https://github.com/SuperGh2233/Haocli/blob/d9c0db8/src/main/java/com/haocli/memory/LongTermMemory.java)
+两条内容互相矛盾时，文件可以完全正常，记忆却仍然出了问题。显式保存的入口会检查近似重复和潜在冲突。命中冲突时，程序可以把选择留给用户。我的阅读笔记里还记录了乐观锁方案，调用方提交自己读到的版本号，版本过期时重新读取再合并。那种方案适合继续讨论远程共享存储。Hao CLI 当前这个本地文件的写入路径采用文件锁。[显式记忆写入](https://github.com/SuperGh2233/Haocli/blob/7d47a16/src/main/java/com/haocli/memory/LongTermMemory.java)
 
 ## 模型选工具，运行时检查请求
 

@@ -16,11 +16,11 @@ draft: false
 
 判断时要把模型提出调用和文件实际落盘分开。测试先观察发给模型的工具清单，再让预设模型主动请求写入，随后检查拒绝事件与目标文件。常见误判是仅凭最终回答判断安全，因为回答内容不能证明写工具未提供，也不能证明文件没有被创建。
 
-在 [HaoRuntimeExampleTest 的这组断言](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/sdk/example/HaoRuntimeExampleTest.java#L94-L110) 中，测试用预设模型主动请求写文件。它同时检查写工具没有出现在请求里、目标文件没有生成，并且事件里记录了拒绝。
+在 [HaoRuntimeExampleTest 的这组断言](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/test/java/com/haocli/sdk/example/HaoRuntimeExampleTest.java#L94-L110) 中，测试用预设模型主动请求写文件。它同时检查写工具没有出现在请求里、目标文件没有生成，并且事件里记录了拒绝。
 
 ## 怎样复现
 
-在 Hao CLI 的项目根目录，用对应版本（841d3c284f）和已安装依赖的开发环境运行以下命令。
+在 Hao CLI 的项目根目录，用对应版本（8688c811d4）和已安装依赖的开发环境运行以下命令。
 
 ~~~bash
 mvn -DskipTests=false -Dtest=HaoRuntimeExampleTest test
@@ -30,6 +30,6 @@ mvn -DskipTests=false -Dtest=HaoRuntimeExampleTest test
 
 ## 证据能说明什么
 
-2026 年 12 月 16 日在提交 `841d3c284f` 上用 JDK 25 和 Maven 3.10 复跑，`HaoRuntimeExampleTest` 的 5 项测试全部通过。默认只读时，运行返回 COMPLETED，工具事件却是 DENIED，临时目录里没有 x.txt。改为允许编辑后，测试读回了文件中的 hi。
+2026 年 12 月 16 日在提交 `8688c811d4` 上用 JDK 25 和 Maven 3.10 复跑，`HaoRuntimeExampleTest` 的 5 项测试全部通过。默认只读时，运行返回 COMPLETED，工具事件却是 DENIED，临时目录里没有 x.txt。改为允许编辑后，测试读回了文件中的 hi。
 
 这个对照用例只覆盖内置写入路径，不能据此推断所有自定义工具都会被拦截。接入自定义工具后，可复用请求清单、事件记录和文件状态这几项检查。

@@ -10,11 +10,11 @@ import Mermaid from '../../components/Mermaid.astro';
 
 假设一个只读子 Agent 刚查明日志存在哪里，我想追问：「退出并重新打开会话，还能读到这份日志吗？」这个问题沿用了它刚读过的代码。
 
-Hao CLI 在 [提交 841d3c2](https://github.com/SuperGh2233/Haocli/commit/841d3c284f75a9e0098aae6f676317eb8aad1121)（2026-12-06 合并进主分支）之后，可以**用原任务 ID 发出追问**。子任务还在运行时，消息进收件箱。子任务已完成且可以恢复时，带着旧对话继续查。
+Hao CLI 在 [提交 8688c81](https://github.com/SuperGh2233/Haocli/commit/8688c811d48f7d37cbd2e09691cec8bda8d14887)（2026-12-06 合并进主分支）之后，可以**用原任务 ID 发出追问**。子任务还在运行时，消息进收件箱。子任务已完成且可以恢复时，带着旧对话继续查。
 
 ## 先确定子 Agent 拿到什么
 
-Hao CLI 的子 Agent 用独立对话执行父 Agent 交给它的任务。角色定义决定它有哪些工具。后台执行只放行只读角色，同一批符合条件的只读探索可以并发，涉及写入的角色留在串行路径。这样，多个探索任务能同时读同一份代码，主 Agent 仍可以集中核对证据和决定接下来的修改。[后台只放行只读角色的测试](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/agent/BackgroundSubAgentTest.java#L224)
+Hao CLI 的子 Agent 用独立对话执行父 Agent 交给它的任务。角色定义决定它有哪些工具。后台执行只放行只读角色，同一批符合条件的只读探索可以并发，涉及写入的角色留在串行路径。这样，多个探索任务能同时读同一份代码，主 Agent 仍可以集中核对证据和决定接下来的修改。[后台只放行只读角色的测试](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/test/java/com/haocli/agent/BackgroundSubAgentTest.java#L224)
 
 上下文隔离解决的是主会话的长度和信息来源。文件操作权限还要靠工具集合以及执行时的检查。让两个模型在不同窗口里思考，并不会自动让它们操作两份独立的文件。碰到需要并行修改的任务，我会先划清文件范围，或者先准备独立的工作树，再谈怎么合并结果。
 
@@ -25,7 +25,7 @@ Hao CLI 的子 Agent 用独立对话执行父 Agent 交给它的任务。角色�
 父 Agent 用 `send_message` 追加要求时，运行时根据任务状态处理。
 
 - **还在运行。** 新消息排队，子 Agent 在下次模型请求前读取。
-- **已完成且可以恢复。** 子 Agent 带着原对话继续查。这次结果由 `send_message` 返回一次。[投递与恢复的实现](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/main/java/com/haocli/agent/SubAgentRunner.java#L280)
+- **已完成且可以恢复。** 子 Agent 带着原对话继续查。这次结果由 `send_message` 返回一次。[投递与恢复的实现](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/main/java/com/haocli/agent/SubAgentRunner.java#L280)
 
 <Mermaid label="父 Agent 向子 Agent 补发消息" chart={`sequenceDiagram
   participant P as 父 Agent
@@ -42,7 +42,7 @@ Hao CLI 的子 Agent 用独立对话执行父 Agent 交给它的任务。角色�
     C-->>P: 同步返回补充结果
   end`} />
 
-我用任务 ID 跟踪的是同一个任务，追问保留的是它读过的上下文。如果新问题转向另一个模块，而且之前的对话用不到，重新派发会更容易给清楚的范围。Hao CLI 的测试覆盖了[运行中投递](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/agent/BackgroundSubAgentTest.java#L347)、[完成后恢复](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/agent/BackgroundSubAgentTest.java#L385)和[恢复次数上限](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/agent/BackgroundSubAgentTest.java#L426)。恢复次数默认最多 3 次，可以用系统属性 `haocli.subagent.max.resume` 调整。测试使用固定的模型响应来核对消息是否抵达，以及抵达的是哪一次调用。
+我用任务 ID 跟踪的是同一个任务，追问保留的是它读过的上下文。如果新问题转向另一个模块，而且之前的对话用不到，重新派发会更容易给清楚的范围。Hao CLI 的测试覆盖了[运行中投递](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/test/java/com/haocli/agent/BackgroundSubAgentTest.java#L347)、[完成后恢复](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/test/java/com/haocli/agent/BackgroundSubAgentTest.java#L385)和[恢复次数上限](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/test/java/com/haocli/agent/BackgroundSubAgentTest.java#L426)。恢复次数默认最多 3 次，可以用系统属性 `haocli.subagent.max.resume` 调整。测试使用固定的模型响应来核对消息是否抵达，以及抵达的是哪一次调用。
 
 ## Claude Code 的三种场景怎么参考
 
@@ -58,4 +58,4 @@ Claude Code 的公开文档说明了 Fork 的上下文与缓存复用，以及 A
 
 发了追问却没看到结果时，先核对目标任务状态。如果它仍在运行，检查它是否已经发出下一次模型请求。如果它已结束，检查恢复是否达到次数上限。
 
-[`BackgroundSubAgentTest`](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/agent/BackgroundSubAgentTest.java) 可以用来查看投递发生在哪个请求边界，[`ParallelSubAgentTest`](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/agent/ParallelSubAgentTest.java) 检查只读任务是否真正重叠执行，以及某个任务失败时其他任务能否继续。并发结果最容易在边界处出错。我先看一个运行中的子 Agent 和一个刚结束的子 Agent 分别怎么响应，再看主会话有没有重复收到结果。
+[`BackgroundSubAgentTest`](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/test/java/com/haocli/agent/BackgroundSubAgentTest.java) 可以用来查看投递发生在哪个请求边界，[`ParallelSubAgentTest`](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/test/java/com/haocli/agent/ParallelSubAgentTest.java) 检查只读任务是否真正重叠执行，以及某个任务失败时其他任务能否继续。并发结果最容易在边界处出错。我先看一个运行中的子 Agent 和一个刚结束的子 Agent 分别怎么响应，再看主会话有没有重复收到结果。

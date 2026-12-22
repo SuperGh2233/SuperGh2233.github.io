@@ -4,7 +4,7 @@
  * Hao CLI 第 05 题的五层策略组（trial 05-C），每个字符是一次模型请求。
  * visible：这次请求里看得到有问题的那行代码（requests.csv 的 line 列）。
  * reads：这次请求后读了目标文件（tools.csv 里 target 为 True 的读取和搜索）。
- * 来源：https://github.com/SuperGh2233/Haocli/tree/c8af03d83dc980a589708179ffce697c675046ed/docs/evals/results
+ * 来源：https://github.com/SuperGh2233/Haocli/tree/f5443d01bb7f5b8fd1fc5e6f1ef505c4641a445b/docs/evals/results
  *   修复前 2026-12-20-formal，修复后 2026-12-21-rerun
  */
 export const requestStrips = [

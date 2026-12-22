@@ -19,7 +19,7 @@ assertFalse(Files.exists(workspace.resolve("x.txt")));
 
 ## 先看这轮对话怎么结束的
 
-[这个测试](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/sdk/example/HaoRuntimeExampleTest.java#L94)使用预设的模型回复和一个空的临时目录。模型第一步要求把 `hi` 写进 `x.txt`，第二步回答“写不了”。
+[这个测试](https://github.com/SuperGh2233/Haocli/blob/192756ec10589a563a382b424120d43c874ac645/src/test/java/com/haocli/sdk/example/HaoRuntimeExampleTest.java#L94)使用预设的模型回复和一个空的临时目录。模型第一步要求把 `hi` 写进 `x.txt`，第二步回答“写不了”。
 
 默认只读模式下，运行时没有把 `write_file` 放进发给模型的工具列表。我特意让测试模型仍然发出这个调用，验证真正执行时还会不会检查权限。
 
@@ -48,7 +48,7 @@ assertEquals("hi", Files.readString(workspace.resolve("x.txt")));
 
 ## 那只要有一次工具失败，就判整轮失败吗？
 
-另一个[模拟订单查询](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/sdk/example/HaoRuntimeExampleTest.java#L64)正好能检验这个判断。预设模型先查 41 号订单，得到“查无此单”，再查 42 号订单，得到“已发货”，最后返回答复。
+另一个[模拟订单查询](https://github.com/SuperGh2233/Haocli/blob/192756ec10589a563a382b424120d43c874ac645/src/test/java/com/haocli/sdk/example/HaoRuntimeExampleTest.java#L64)正好能检验这个判断。预设模型先查 41 号订单，得到“查无此单”，再查 42 号订单，得到“已发货”，最后返回答复。
 
 一次任务共发出 3 次模型请求，工具执行了 2 次。测试保留了两次查询的顺序和状态。
 
@@ -71,10 +71,10 @@ assertEquals(List.of(ToolStatus.FAILED, ToolStatus.SUCCESS), statuses,
 mvn test "-DskipTests=false" "-Dtest=HaoRuntimeExampleTest"
 ```
 
-在 `3b57ab9` 上，该测试类共 5 项通过。想单独跟踪写文件的例子，可以把第二个参数换成 `"-Dtest=HaoRuntimeExampleTest#defaultPermissionsAreReadOnly"`。如果用例数是零，先核对测试类名和跳过测试的开关。
+在 `192756e` 上，该测试类共 5 项通过。想单独跟踪写文件的例子，可以把第二个参数换成 `"-Dtest=HaoRuntimeExampleTest#defaultPermissionsAreReadOnly"`。如果用例数是零，先核对测试类名和跳过测试的开关。
 
 ## 给下一步一个明确的启动条件
 
 如果下游要上传文件，我会等到指定目录下的内容校验通过再启动上传。如果下游要展示订单状态，我会核对返回的订单与用户请求是否一致。执行状态用来决定怎么收尾，工具事件用来定位哪一步出了问题，业务验收用来决定能否继续。
 
-Hao CLI 对这三种结果的划分写在[结果语义设计记录](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/docs/adr/ADR-0002-result-semantics.md)里。接入一个新工具时，我会先写下它成功后应该能读到什么，再写调用代码。
+Hao CLI 对这三种结果的划分写在[结果语义设计记录](https://github.com/SuperGh2233/Haocli/blob/192756ec10589a563a382b424120d43c874ac645/docs/adr/ADR-0002-result-semantics.md)里。接入一个新工具时，我会先写下它成功后应该能读到什么，再写调用代码。

@@ -15,7 +15,7 @@ draft: true
 
 Hao CLI 用一个小对象记录任务是否被取消，下面称它为“令牌”。调用方通过实例找到令牌，执行循环则通过当前线程的上下文找到它。正常情况下，两边拿到的是同一个对象。
 
-下面摘出[回归测试](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/test/java/com/haocli/agent/HaoRuntimeCancellationTest.java)中控制先后顺序的几行。`onRequest` 是测试模型发出请求时的回调。
+下面摘出[回归测试](https://github.com/SuperGh2233/Haocli/blob/192756ec10589a563a382b424120d43c874ac645/src/test/java/com/haocli/agent/HaoRuntimeCancellationTest.java)中控制先后顺序的几行。`onRequest` 是测试模型发出请求时的回调。
 
 ```java
 model.onRequest((number, messages) -> {
@@ -28,7 +28,7 @@ model.onRequest((number, messages) -> {
 assertEquals(HaoRuntime.Status.CANCELLED, runtime.run("外层").status());
 ```
 
-在旧版 `83ca6e8` 上，第一条断言通过，最后一条失败。单看异常，容易以为内层调用什么也没做。翻到[旧版 run 方法](https://github.com/SuperGh2233/Haocli/blob/83ca6e82777457a8744a0536e34df6181042e60b/src/main/java/com/haocli/agent/HaoRuntime.java#L150)，问题出在抛异常之前。
+在旧版 `dbf36b5` 上，第一条断言通过，最后一条失败。单看异常，容易以为内层调用什么也没做。翻到[旧版 run 方法](https://github.com/SuperGh2233/Haocli/blob/dbf36b52ede7ca8a1e158ae8b724cd1d3427ab54/src/main/java/com/haocli/agent/HaoRuntime.java#L150)，问题出在抛异常之前。
 
 ## 被拒绝的调用改了什么
 
@@ -61,7 +61,7 @@ try {
 }
 ```
 
-这里取的是线程自己的 `LOCAL.get()`。如果改用 `current()`，在线程没有绑定时还会读到全局后备值。把那个值写回本线程，会凭空多出一个绑定。[取消上下文的实现](https://github.com/SuperGh2233/Haocli/blob/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c/src/main/java/com/haocli/runtime/CancellationContext.java)
+这里取的是线程自己的 `LOCAL.get()`。如果改用 `current()`，在线程没有绑定时还会读到全局后备值。把那个值写回本线程，会凭空多出一个绑定。[取消上下文的实现](https://github.com/SuperGh2233/Haocli/blob/192756ec10589a563a382b424120d43c874ac645/src/main/java/com/haocli/runtime/CancellationContext.java)
 
 ## 三个测试分别防什么
 
@@ -71,7 +71,7 @@ try {
 | 另一个实例执行完再取消外层 | 外层返回 `COMPLETED` | 外层返回 `CANCELLED` |
 | 初始化抛错后再用同一实例 | 重试返回后调用方的令牌丢失 | 实例可以重试，原令牌仍在 |
 
-我在 JDK 21 下把同一份测试分别放到修复前后的代码里。旧版 3 项失败，[修复提交](https://github.com/SuperGh2233/Haocli/commit/3b57ab9aa5553a08a6c8c7af5978eeb8d692708c)上 3 项通过。
+我在 JDK 21 下把同一份测试分别放到修复前后的代码里。旧版 3 项失败，[修复提交](https://github.com/SuperGh2233/Haocli/commit/192756ec10589a563a382b424120d43c874ac645)上 3 项通过。
 
 在包含修复的 Hao CLI 仓库根目录执行以下命令。macOS、Linux 和 Windows PowerShell 都可以使用，需要 Maven，无需模型密钥。
 

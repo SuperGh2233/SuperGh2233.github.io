@@ -13,7 +13,7 @@ import Mermaid from '../../components/Mermaid.astro';
 
 模型一次发出多项工具调用，执行器并行跑完后要把结果按请求顺序交回去。各项耗时不同，完成先后不固定。如果程序按完成先后把结果追加进列表，第一条请求就可能拿到别的调用的结果。
 
-Hao CLI 有一条测试专门制造这种乱序：一次发出六项调用，其中四项开始执行，中途取消，第四项最先完成，剩下两项没有启动。下文先看实现怎样保证顺序，再看这条测试核对了什么、没核对什么。文中代码对应 [Hao CLI 提交 841d3c2](https://github.com/SuperGh2233/Haocli/commit/841d3c284f75a9e0098aae6f676317eb8aad1121)，之后的版本可能调整。
+Hao CLI 有一条测试专门制造这种乱序：一次发出六项调用，其中四项开始执行，中途取消，第四项最先完成，剩下两项没有启动。下文先看实现怎样保证顺序，再看这条测试核对了什么、没核对什么。文中代码对应 [Hao CLI 提交 8688c81](https://github.com/SuperGh2233/Haocli/commit/8688c811d48f7d37cbd2e09691cec8bda8d14887)，之后的版本可能调整。
 
 ## 结果顺序由什么决定
 
@@ -30,11 +30,11 @@ for (int i = 0; i < futures.size(); i++) {
 
 所以返回列表的顺序由提交顺序决定。反过来，如果改用 `CompletionService.take()` 逐个取结果，拿到的就是按完成先后排列的列表，开头说的错位就会出现。
 
-线程池大小是 `Math.min(调用数, MAX_PARALLEL_TOOLS)`，[`MAX_PARALLEL_TOOLS` 为 4](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/main/java/com/haocli/tool/ToolRegistry.java#L60)。六项调用时，前四项占满线程，第五、六项在队列里等待。
+线程池大小是 `Math.min(调用数, MAX_PARALLEL_TOOLS)`，[`MAX_PARALLEL_TOOLS` 为 4](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/main/java/com/haocli/tool/ToolRegistry.java#L60)。六项调用时，前四项占满线程，第五、六项在队列里等待。
 
 ## 测试怎样制造乱序
 
-[`parallelWorkersClaimAtEntryAndKeepOrderAfterOutOfOrderCompletion`](https://github.com/SuperGh2233/Haocli/blob/841d3c284f75a9e0098aae6f676317eb8aad1121/src/test/java/com/haocli/tool/ToolRegistryToolStartGateTest.java#L60-L110) 用 `CountDownLatch` 控制每项何时结束，而不是靠等待时长碰运气：
+[`parallelWorkersClaimAtEntryAndKeepOrderAfterOutOfOrderCompletion`](https://github.com/SuperGh2233/Haocli/blob/8688c811d48f7d37cbd2e09691cec8bda8d14887/src/test/java/com/haocli/tool/ToolRegistryToolStartGateTest.java#L60-L110) 用 `CountDownLatch` 控制每项何时结束，而不是靠等待时长碰运气：
 
 <Mermaid label="六项调用的执行时序" chart={`sequenceDiagram
   participant T as 测试
@@ -72,7 +72,7 @@ assertTrue(results.subList(0, 4).stream()
 
 ## 怎样复现
 
-在 Hao CLI 项目根目录切到 `841d3c284f`，用 JDK 17 或更高版本运行：
+在 Hao CLI 项目根目录切到 `8688c811d4`，用 JDK 17 或更高版本运行：
 
 ~~~bash
 mvn -DskipTests=false -Dtest=ToolRegistryToolStartGateTest test

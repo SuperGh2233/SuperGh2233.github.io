@@ -23,7 +23,7 @@ draft: true
 
 ## 原始会话和模型看到的历史各有用途
 
-Hao CLI 保留追加式的原始会话记录。摘要更新的是模型后续看到的会话视图，这次变化以 `view_checkpoint` 记录下来。这样既能留证，`/resume` 也有依据重建模型应该接收的消息。工具调用与结果之间的对应关系同样需要保留。否则即使摘要读起来通顺，下一次 API 请求也可能因为消息结构不完整而失败。[会话视图的回归测试](https://github.com/SuperGh2233/Haocli/blob/d9c0db8/src/test/java/com/haocli/agent/AgentConversationLedgerTest.java)
+Hao CLI 保留追加式的原始会话记录。摘要更新的是模型后续看到的会话视图，这次变化以 `view_checkpoint` 记录下来。这样既能留证，`/resume` 也有依据重建模型应该接收的消息。工具调用与结果之间的对应关系同样需要保留。否则即使摘要读起来通顺，下一次 API 请求也可能因为消息结构不完整而失败。[会话视图的回归测试](https://github.com/SuperGh2233/Haocli/blob/7d47a16/src/test/java/com/haocli/agent/AgentConversationLedgerTest.java)
 
 | 需要回答的问题 | 我会去哪里查 |
 |---|---|

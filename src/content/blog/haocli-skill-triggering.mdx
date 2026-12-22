@@ -39,15 +39,15 @@ mvn test -Dtest=PromptAssemblerTest -DskipTests=false
   实际执行数应大于零，失败和错误数应为零。进程成功退出时，也要检查测试是否被跳过。
 </ArticleAside>
 
-如果改动删除、移动或重命名了 Java 类，先清理旧产物，避免 `target/` 中的旧类影响按类名查找的测试。[Hao CLI 的项目测试约定](https://github.com/SuperGh2233/Haocli/blob/d9c0db8/AGENTS.md)
+如果改动删除、移动或重命名了 Java 类，先清理旧产物，避免 `target/` 中的旧类影响按类名查找的测试。[Hao CLI 的项目测试约定](https://github.com/SuperGh2233/Haocli/blob/7d47a16/AGENTS.md)
 
 这两条都比「请认真验证」具体。默认跳过是项目配置带来的坑，清理旧产物有一个明确的生效条件。更长的测试矩阵可以放进 `references/`，正文只留取用条件和路径。遇到新问题时，我会先把触发条件和可观察的异常写进这一节，再判断它是否适合推广给整支团队。
 
 ## 正文什么时候进入模型的上下文
 
-在 Hao CLI 中，调用 `load_skill` 后，获准作为指引加载的正文可以进入同一任务下一次模型请求。ReAct、Plan 和 Team Worker 的路径都有测试覆盖。正文还在当前视图里时会去重。压缩已经移走它时，可以重新加载。[同一轮加载的测试](https://github.com/SuperGh2233/Haocli/blob/d9c0db8/src/test/java/com/haocli/agent/LoadSkillSameTurnTest.java)
+在 Hao CLI 中，调用 `load_skill` 后，获准作为指引加载的正文可以进入同一任务下一次模型请求。ReAct、Plan 和 Team Worker 的路径都有测试覆盖。正文还在当前视图里时会去重。压缩已经移走它时，可以重新加载。[同一轮加载的测试](https://github.com/SuperGh2233/Haocli/blob/7d47a16/src/test/java/com/haocli/agent/LoadSkillSameTurnTest.java)
 
-项目 Skill 也有来源和信任状态。未获信任的正文留在标为不可信的工具输出内。信任关联到当前正文的内容，改了正文需要重新确认。即使加载成功，后续执行脚本时，工具仍按现行工具权限和路径限制检查。[Skill 加载与信任的测试](https://github.com/SuperGh2233/Haocli/blob/d9c0db8/src/test/java/com/haocli/skill/LoadSkillToolTest.java)
+项目 Skill 也有来源和信任状态。未获信任的正文留在标为不可信的工具输出内。信任关联到当前正文的内容，改了正文需要重新确认。即使加载成功，后续执行脚本时，工具仍按现行工具权限和路径限制检查。[Skill 加载与信任的测试](https://github.com/SuperGh2233/Haocli/blob/7d47a16/src/test/java/com/haocli/skill/LoadSkillToolTest.java)
 
 ## 我会怎样检查一个 Skill
 
